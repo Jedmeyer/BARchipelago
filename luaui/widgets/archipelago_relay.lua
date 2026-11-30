@@ -6,7 +6,7 @@ function widget:GetInfo()
 	return {
 		name    = "Archipelago Relay",
 		desc    = "Passes AP items into the game and AP checks out to the client",
-		author  = "you",
+		author  = "Jedmeyer",
 		date    = "2026",
 		license = "GNU GPL, v2 or later",
 		layer   = 0,

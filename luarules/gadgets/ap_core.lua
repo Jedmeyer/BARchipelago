@@ -34,6 +34,7 @@ if gadgetHandler:IsSyncedCode() then
 		return not unlocked[unitDefID] and not alwaysAllowed[unitDefID]
 	end
 
+    ---@param locationName APLocation
 	local function sendCheck(locationName)
 		if checksSent[locationName] then return end
 		checksSent[locationName] = true
@@ -79,6 +80,11 @@ if gadgetHandler:IsSyncedCode() then
 			end
 		end
         Spring.Echo("[AP] Gadget Loaded!")
+        
+        GG.Archipelago = { 
+            SendCheck = sendCheck, 
+            IsHumanTeam = isHumanTeam
+        }
 
 	end
 

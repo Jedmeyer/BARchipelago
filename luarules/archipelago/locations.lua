@@ -1,5 +1,6 @@
+---@enum APLocation
 -- Yes these aren't all "locations", but we're calling them that.
-return {
+local Locations = {
     -- "First" objectives
 
     -- First T1 Factories
@@ -120,3 +121,11 @@ return {
 
 
 }
+return setmetatable(Locations, {
+	__index = function(_, key)
+		error("[AP] Unknown location key: " .. tostring(key), 2)
+	end,
+	__newindex = function()
+		error("[AP] Locations table is read-only", 2)
+	end,
+})
