@@ -176,8 +176,7 @@ if gadgetHandler:IsSyncedCode() then
 	    if not list or not GG.Archipelago.IsHumanTeam(teamID) then return end
 	    for _, location in ipairs(list) do
 		    GG.Archipelago.sendCheckWithStopGap(location) -- Will add team id eventually
-	end
-
+	    end
     end
 
     
