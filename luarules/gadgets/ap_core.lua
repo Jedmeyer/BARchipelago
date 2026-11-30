@@ -18,30 +18,10 @@ end
 --------------------------------------------------------------------------------
 if gadgetHandler:IsSyncedCode() then
 
-	local unlocked      = {armpw, amr}  -- [unitDefID] = true, filled by messages from the widget
-	local alwaysAllowed = {         
-        -- Hover start. Armada then cortex.     
-        "corhp"       -- Hovercraft Platform  
-        "corfhp"  -- Naval Hovercraft Platform
-        "corch",      -- Construction Hovercraft   
-        "corsh", -- Construction Hovercraft
-        "cormex", -- COR MEX
-        "corwin", -- COR Wind
-        "corfrt", -- COR Floating Light AA
-        "corrl", -- COR Light AA
-        "cortide", -- Cor Tidals
-
-        "armhp", -- Hovercraft Platform
-        "armfhp", -- Naval Hovercraft Platform
-        "armch" -- Construction Hovercraft
-        "armsh" -- Construction Hovercraft
-        "armmex", -- ARM Mex
-        "armwin", -- ARM Wind
-        "armfrt", -- ARM Light AA Floating
-        "armrl", -- ARM Light AA
-        "armtide", -- ARM Tidal
-        }  -- commanders and anything you never want locked
-	local checksSent    = {}  -- avoid sending the same check twice
+	local unlocked      = {}  -- [unitDefID] = true, filled by messages from the widget. Imported during Initialization.
+	local alwaysAllowed = {
+        }  -- commanders and anything you never want locked. Imported during initialization.
+	local checksSent    = {}  -- avoid sending the same check twice. Imported during initialization.
 
 	-- Only restrict human players; AI opponents keep their full roster
 	local function isHumanTeam(teamID)
@@ -81,12 +61,25 @@ if gadgetHandler:IsSyncedCode() then
 	end
 
 	function gadget:Initialize()
-		Spring.Echo("[AP] widget loaded - Sync'd")
+		Spring.Echo("[AP] Gadget Loading...")
+
+        local names = VFS.Include("luarules/archipelago/always_allowed.lua")
+        
+        for _, name in ipairs(names) do
+        	local ud = UnitDefNames[name]
+        	if ud then
+        		alwaysAllowed[ud.id] = true
+        	else
+        		Spring.Echo("[AP] always_allowed: unknown unit " .. name)
+        	end
+        end
 		for unitDefID, ud in pairs(UnitDefs) do
 			if ud.customParams and ud.customParams.iscommander then
 				alwaysAllowed[unitDefID] = true
 			end
 		end
+        Spring.Echo("[AP] Gadget Loaded!")
+
 	end
 
 	function gadget:UnitCreated(unitID, unitDefID, teamID)
