@@ -118,14 +118,6 @@ if gadgetHandler:IsSyncedCode() then
 		end
 	end
 
-	-- Example milestone location: first factory built by a human
-	function gadget:UnitFinished(unitID, unitDefID, teamID)
-		local ud = UnitDefs[unitDefID]
-		if isHumanTeam(teamID) and ud.isFactory then
-			sendCheck("Build First Factory")
-		end
-	end
-
 	-- Scenario victory location
 	function gadget:GameOver(winningAllyTeams)
 		for _, allyTeamID in ipairs(winningAllyTeams) do
