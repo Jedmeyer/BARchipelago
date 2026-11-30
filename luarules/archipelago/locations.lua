@@ -90,6 +90,9 @@ local Locations = {
     KILL_ARM_UNIT = "Destroy an enemy Armada Unit",
     KILL_COR_UNIT = "Destroy an enemy Cortex Unit",
     KILL_LEG_UNIT = "Destroy an enemy Legion Unit",
+    KILL_ARM_FACTORY = "Destroy an enemy Armada Factory",
+    KILL_COR_FACTORY = "Destroy an enemy Armada Factory",
+    KILL_LEG_FACTORY = "Destroy an enemy Armada Factory",
 
     KILL_ARM_COM = "Destroy an enemy Armada Commander",
     KILL_COR_COM = "Destroy an enemy Cortex Commander",
@@ -102,6 +105,10 @@ local Locations = {
     MATCH_MEDDITERRANEAN_16FFA_WIN = "Win a match on Medditerranean, with a total of 16 Commanders",
     MATCH_ARM_WIN  = "Win a match as Armada",
     MATCH_COR_WIN  = "Win a match as Cortex",
+
+    -- "Map" Objectives
+    SUPREME_FLAG = "Build a Flagship on Supreme",
+    SUPREME_MARAS = "Build Marauders on Supreme",
 
     -- "Meta" Objectives
     META_COM_BOMB = "Destroy an enemy Eco building using the self-destruct ability of a Commander",
