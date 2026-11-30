@@ -1,7 +1,7 @@
 return {
-	name      = "BAR Archipelago",
+	name      = "BARchipelago",
 	shortname = "BARAP",
-	game      = "BAR Archipelago",
+	game      = "BARchipelago",
 	shortgame = "BARAP",
 	version   = "0.1",
 	modtype   = 1,
