@@ -5,7 +5,7 @@ function gadget:GetInfo()
 	return {
 		name    = "Archipelago Bridge",
 		desc    = "Restricts human builds to AP unlocks and reports location checks",
-		author  = "you",
+		author  = "Jedmeyer",
 		date    = "2026",
 		license = "MIT",
 		layer   = 0,
@@ -18,8 +18,29 @@ end
 --------------------------------------------------------------------------------
 if gadgetHandler:IsSyncedCode() then
 
-	local unlocked      = {}  -- [unitDefID] = true, filled by messages from the widget
-	local alwaysAllowed = {}  -- commanders and anything you never want locked
+	local unlocked      = {armpw, amr}  -- [unitDefID] = true, filled by messages from the widget
+	local alwaysAllowed = {         
+        -- Hover start. Armada then cortex.     
+        "corhp"       -- Hovercraft Platform  
+        "corfhp"  -- Naval Hovercraft Platform
+        "corch",      -- Construction Hovercraft   
+        "corsh", -- Construction Hovercraft
+        "cormex", -- COR MEX
+        "corwin", -- COR Wind
+        "corfrt", -- COR Floating Light AA
+        "corrl", -- COR Light AA
+        "cortide", -- Cor Tidals
+
+        "armhp", -- Hovercraft Platform
+        "armfhp", -- Naval Hovercraft Platform
+        "armch" -- Construction Hovercraft
+        "armsh" -- Construction Hovercraft
+        "armmex", -- ARM Mex
+        "armwin", -- ARM Wind
+        "armfrt", -- ARM Light AA Floating
+        "armrl", -- ARM Light AA
+        "armtide", -- ARM Tidal
+        }  -- commanders and anything you never want locked
 	local checksSent    = {}  -- avoid sending the same check twice
 
 	-- Only restrict human players; AI opponents keep their full roster
@@ -70,7 +91,8 @@ if gadgetHandler:IsSyncedCode() then
 
 	function gadget:UnitCreated(unitID, unitDefID, teamID)
 		if isHumanTeam(teamID) then
-			refreshBuildButtons(unitID, unitDefID)
+			refreshBuildButtons(unitID, unitDefID) 
+			-- can optimize, runs on every unit now. Should be every 
 		end
 	end
 
