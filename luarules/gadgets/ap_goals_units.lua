@@ -15,12 +15,6 @@ local Locations = VFS.Include("luarules/archipelago/locations.lua")
 
 
 -- Any unit the listed factories can produce completes the goal.
--- kind = "combat" counts everything except constructors;
--- kind = "constructor" counts only constructors.
-local ARM_T1_FACTORIES = { "armlab", "armvp", "armap", "armsy", "armhp", "armfhp", "armplat" }
-local COR_T1_FACTORIES = { "corlab", "corvp", "corap", "corsy", "corhp", "corfhp", "corplat" }
-local ARM_T2_FACTORIES = { "armalab", "armavp", "armaap", "armasy" }
-local COR_T2_FACTORIES = { "coralab", "coravp", "coraap", "corasy" }
 
 local BUILD_FACTORY_GOALS = {
 	-- T1
@@ -81,7 +75,7 @@ local EXTRA_UNIT_GOALS = {
 	-- [Locations.SOME_GOAL] = { "armpw", "corak" },
 }
 
-local checksSent    = {}  -- avoid sending the same check twice. Just prevents bombarding the core plugin during match.
+local checksSent    = {}  -- Avoid sending the same check twice. Just prevents bombarding the core plugin during match.
 
 local checksByDefID = {}
 
@@ -151,7 +145,7 @@ function gadget:Initialize()
 	for location, names in pairs(EXTRA_UNIT_GOALS) do
 		addNamedUnits(location, names)
 	end
-	if DEBUG_DUMP then dumpGoals() end
+	if 1 then dumpGoals() end
 end
 
 
