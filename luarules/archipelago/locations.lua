@@ -47,14 +47,14 @@ local Locations = {
     FIRST_ARM_UNDW_UNIT = "Build First Armada Underwater Unit",
     FIRST_COR_UNDW_UNIT = "Build First Cortex Underwater Unit",
 
-    FIRST_ARM_T2_BOT_UNIT = "Build First Armada Bot",
-    FIRST_COR_T2_BOT_UNIT = "Build First Cortex Bot",
-    FIRST_ARM_T2_VEH_UNIT = "Build First Armada Vehicle",
-    FIRST_COR_T2_VEH_UNIT = "Build First Cortex Vehicle",
-    FIRST_ARM_T2_AIR_UNIT = "Build First Armada Airplane",
-    FIRST_COR_T2_AIR_UNIT = "Build First Cortex Airplane",
-    FIRST_ARM_T2_SEA_UNIT = "Build First Armada Ship",
-    FIRST_COR_T2_SEA_UNIT = "Build First Cortex Ship",
+    FIRST_ARM_T2_BOT_UNIT = "Build First Armada T2 Bot",
+    FIRST_COR_T2_BOT_UNIT = "Build First Cortex T2 Bot",
+    FIRST_ARM_T2_VEH_UNIT = "Build First Armada T2 Vehicle",
+    FIRST_COR_T2_VEH_UNIT = "Build First Cortex T2 Vehicle",
+    FIRST_ARM_T2_AIR_UNIT = "Build First Armada T2 Airplane",
+    FIRST_COR_T2_AIR_UNIT = "Build First Cortex T2 Airplane",
+    FIRST_ARM_T2_SEA_UNIT = "Build First Armada T2 Ship",
+    FIRST_COR_T2_SEA_UNIT = "Build First Cortex T2 Ship",
 
 
     FIRST_ARM_T3_UNIT = "Build First Armada T3 Unit",
@@ -91,8 +91,8 @@ local Locations = {
     KILL_COR_UNIT = "Destroy an enemy Cortex Unit",
     KILL_LEG_UNIT = "Destroy an enemy Legion Unit",
     KILL_ARM_FACTORY = "Destroy an enemy Armada Factory",
-    KILL_COR_FACTORY = "Destroy an enemy Armada Factory",
-    KILL_LEG_FACTORY = "Destroy an enemy Armada Factory",
+    KILL_COR_FACTORY = "Destroy an enemy Cortex Factory",
+    KILL_LEG_FACTORY = "Destroy an enemy Legion Factory",
 
     KILL_ARM_COM = "Destroy an enemy Armada Commander",
     KILL_COR_COM = "Destroy an enemy Cortex Commander",
@@ -101,7 +101,7 @@ local Locations = {
     -- "Match" Objectives
     MATCH_SUPREME_8V8_WIN = "Win a match on Supreme, with a total of 16 Commanders",
     MATCH_HYDRA_4FFA_ZOMBIES_WIN = "Be the last man standing on Akuma of AT LEAST 4 player FFA of Scavanger Zombies",
-    MATCH_SALMIAKKI_8V8_WIN = "Win a match on Supreme, with a total of 16 Commanders",    
+    MATCH_SALMIAKKI_8V8_WIN = "Win a match on Salmiakki, with a total of 16 Commanders",    
     MATCH_MEDDITERRANEAN_16FFA_WIN = "Win a match on Medditerranean, with a total of 16 Commanders",
     MATCH_ARM_WIN  = "Win a match as Armada",
     MATCH_COR_WIN  = "Win a match as Cortex",
@@ -128,6 +128,19 @@ local Locations = {
 
 
 }
+
+-- Location names are used as table keys by the goal gadgets, so two keys sharing
+-- a name would silently overwrite each other. Fail loudly instead.
+do
+	local seen = {}
+	for key, name in pairs(Locations) do
+		if seen[name] then
+			error("[AP] Duplicate location name '" .. name .. "' used by " .. seen[name] .. " and " .. key)
+		end
+		seen[name] = key
+	end
+end
+
 return setmetatable(Locations, {
 	__index = function(_, key)
 		error("[AP] Unknown location key: " .. tostring(key), 2)
