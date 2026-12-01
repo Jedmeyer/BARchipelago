@@ -25,7 +25,6 @@ if gadgetHandler:IsSyncedCode() then
 
 	local Unlocks        = VFS.Include("luarules/archipelago/unlocks.lua")
 	local UnlockTypes    = VFS.Include("luarules/archipelago/unlock_types.lua")
-	local unlocksByName  = {}  -- [unlock.name] = unlock def
 	local unlockHandlers = {}  -- [APUnlockType] = function(unlock, teamIDs); [UnlockTypes.EVENT] is a table keyed by event id
 
 	-- Only restrict human players; AI opponents keep their full roster
@@ -89,10 +88,12 @@ if gadgetHandler:IsSyncedCode() then
 		end
 	end
 
-	local function receiveUnlock(unlockName)
-		local unlock = unlocksByName[unlockName]
+	---@param unlockKey string An APUnlock enum key, e.g. "ARM_PAWN"
+	local function receiveUnlock(unlockKey)
+		-- rawget: the enum's __index errors on unknown keys, and a bad message shouldn't crash the gadget
+		local unlock = rawget(Unlocks, unlockKey)
 		if not unlock then
-			Spring.Echo("[AP] Unknown unlock: " .. unlockName)
+			Spring.Echo("[AP] Unknown unlock: " .. unlockKey)
 			return
 		end
 		local handler = unlockHandlers[unlock.type]
@@ -100,7 +101,7 @@ if gadgetHandler:IsSyncedCode() then
 			handler = handler and handler[unlock.event]
 		end
 		if not handler then
-			Spring.Echo("[AP] No handler for unlock '" .. unlockName .. "' (" .. unlock.type .. (unlock.event and (":" .. unlock.event) or "") .. ")")
+			Spring.Echo("[AP] No handler for unlock " .. unlockKey .. " (" .. unlock.type .. (unlock.event and (":" .. unlock.event) or "") .. ")")
 			return
 		end
 		handler(unlock, humanTeams())
@@ -127,10 +128,6 @@ if gadgetHandler:IsSyncedCode() then
 
 	function gadget:Initialize()
 		Spring.Echo("[AP] Gadget Loading...")
-
-		for _, unlock in pairs(Unlocks) do
-			unlocksByName[unlock.name] = unlock
-		end
 
         local names = VFS.Include("luarules/archipelago/always_allowed.lua")
         
@@ -174,10 +171,10 @@ if gadgetHandler:IsSyncedCode() then
 		return true
 	end
 
-	-- Messages from the widget, e.g. "ap_unlock:Armada Pawn" (unlock names from unlocks.lua)
+	-- Messages from the widget, e.g. "ap_unlock:ARM_PAWN" (enum keys from unlocks.lua)
 	function gadget:RecvLuaMsg(msg, playerID)
-		local unlockName = msg:match("^ap_unlock:(.+)$")
-		if unlockName then receiveUnlock(unlockName) end
+		local unlockKey = msg:match("^ap_unlock:(.+)$")
+		if unlockKey then receiveUnlock(unlockKey) end
 	end
 
 	-- Scenario victory location

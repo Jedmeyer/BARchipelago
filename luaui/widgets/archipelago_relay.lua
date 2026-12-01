@@ -16,8 +16,8 @@ end
 
 -- Placeholder: in the real mod these come from the Python client
 -- (via a file it writes or a socket). Hardcoded here for testing.
--- Unlock names, matching the `name` fields in luarules/archipelago/unlocks.lua.
-local receivedUnlocks = { "Armada Bot Lab", "Armada Pawn", "Armada Construction Bot" }
+-- APUnlock enum keys from luarules/archipelago/unlocks.lua.
+local receivedUnlocks = { "ARM_BOT_FACTORY", "ARM_PAWN", "ARM_BOT_CON" }
 
 -- Called by the gadget's unsynced half
 local function APLocationCheck(locationName)
@@ -36,7 +36,7 @@ end
 
 -- Send everything received so far once the match starts
 function widget:GameStart()
-	for _, unlockName in ipairs(receivedUnlocks) do
-		Spring.SendLuaRulesMsg("ap_unlock:" .. unlockName)
+	for _, unlockKey in ipairs(receivedUnlocks) do
+		Spring.SendLuaRulesMsg("ap_unlock:" .. unlockKey)
 	end
 end

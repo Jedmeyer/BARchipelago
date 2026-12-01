@@ -1,7 +1,7 @@
 local UnlockTypes = VFS.Include("luarules/archipelago/unlock_types.lua")
 
 ---@class APUnlockDef
----@field name string        Name the AP client sends; must be unique
+---@field name string        Display name (AP item name); must be unique
 ---@field type APUnlockType
 ---@field units string[]?    UNIT_UNLOCK: unit def names made buildable
 ---@field metal number?      RESOURCE: metal granted
