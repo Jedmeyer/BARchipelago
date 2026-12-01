@@ -99,10 +99,6 @@ local function defByName(name, location)
 	return ud
 end
 
-local function isConstructor(ud)
-	return (not ud.isFactory) and ud.buildOptions ~= nil and #ud.buildOptions > 0
-end
-
 local function addNamedUnits(location, names)
 	for _, name in ipairs(names) do
 		local ud = defByName(name, location)

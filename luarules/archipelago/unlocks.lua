@@ -11,10 +11,19 @@ local UnlockTypes = VFS.Include("luarules/archipelago/unlock_types.lua")
 ---@enum APUnlock
 -- Yes these aren't all "unlocks", but we're still calling them that.
 local Unlocks = {
-	-- Units
+	-- Armada 
 	ARM_BOT_FACTORY = { name = "Armada Bot Lab",          type = UnlockTypes.UNIT_UNLOCK, units = { "armlab" } },
-	ARM_PAWN        = { name = "Armada Pawn",             type = UnlockTypes.UNIT_UNLOCK, units = { "armpw" } },
-	ARM_BOT_CON     = { name = "Armada Construction Bot", type = UnlockTypes.UNIT_UNLOCK, units = { "armck" } },
+	ARM_BOT_UNIT_PACK_1 = { name = "Armada Bot Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"armpw", "armwar"}},
+	ARM_BOT_UNIT_PACK_2 = { name = "Armada Bot Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armham", "armrectr"}},
+	ARM_BOT_UNIT_PACK_3 = { name = "Armada Bot Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armrock", "armck"}},
+	ARM_BOT_UNIT_PACK_4 = { name = "Armada Bot Unit Pack 4", type = UnlockTypes.UNIT_UNLOCK, units = {"armflea", "armjeth"}},
+
+
+	ARM_T2_BOT_FACTORY = { name = "Armada T2 Bot Lab"},
+	ARM_T2_BOT_UNIT_PACK_1 = { name = "Armada T2 Bot Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"armack", "armaser", "armmark"}},
+	ARM_T2_BOT_UNIT_PACK_2 = { name = "Armada T2 Bot Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armfark", "armfast", "armspy" }},
+	ARM_T2_BOT_UNIT_PACK_3 = { name = "Armada T2 Bot Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armsnipe", "armfboy", "armaak"}},
+	ARM_T2_BOT_UNIT_PACK_4 = { name = "Armada T2 Bot Unit Pack 4", type = UnlockTypes.UNIT_UNLOCK, units = {"armzeus", "armfido", "armmav"}},
 
 	-- Buildings
 
@@ -22,7 +31,7 @@ local Unlocks = {
 	-- Headstarts
 	METAL_HEADSTART  = { name = "Metal Headstart",  type = UnlockTypes.RESOURCE, metal = 500 },
 	ENERGY_HEADSTART = { name = "Energy Headstart", type = UnlockTypes.RESOURCE, energy = 2000 },
-
+	REZBOT_HEADSTART = { name = "Rezbot Headstart", type = UnlockTypes.EVENT}
 	-- Custom events (see GG.Archipelago.RegisterUnlockHandler)
 	-- SOME_TRAP = { name = "Some Trap", type = UnlockTypes.EVENT, event = "some_trap" },
 
