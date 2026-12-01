@@ -24,7 +24,7 @@ local Unlocks = {
 	ARM_T2_BOT_UNIT_PACK_2 = { name = "Armada T2 Bot Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armfark", "armfast", "armspy" }},
 	ARM_T2_BOT_UNIT_PACK_3 = { name = "Armada T2 Bot Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armsnipe", "armfboy", "armaak"}},
 	ARM_T2_BOT_UNIT_PACK_4 = { name = "Armada T2 Bot Unit Pack 4", type = UnlockTypes.UNIT_UNLOCK, units = {"armzeus", "armfido", "armmav"}},
-
+	ARM_T2_BOT_UNIT_PACK_5 = { name = "Armada T2 Bot Unit Pack 5", type = UnlockTypes.UNIT_UNLOCK, units = {"armvader", "armspid", "armsptk", "armscab", "armdecom"}},
 	-- Buildings
 
 
