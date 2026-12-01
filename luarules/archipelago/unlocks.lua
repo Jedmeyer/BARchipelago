@@ -1,34 +1,53 @@
----@enum APItem
--- Yes these aren't all "items", but we're still calling them that.
-local Items = {        
-    -- Units
-    
+local UnlockTypes = VFS.Include("luarules/archipelago/unlock_types.lua")
 
-    -- Buildings
+---@class APUnlockDef
+---@field name string        Name the AP client sends; must be unique
+---@field type APUnlockType
+---@field units string[]?    UNIT_UNLOCK: unit def names made buildable
+---@field metal number?      RESOURCE: metal granted
+---@field energy number?     RESOURCE: energy granted
+---@field event string?      EVENT: id passed to the registered event handler
+
+---@enum APUnlock
+-- Yes these aren't all "unlocks", but we're still calling them that.
+local Unlocks = {
+	-- Units
+	ARM_BOT_FACTORY = { name = "Armada Bot Lab",          type = UnlockTypes.UNIT_UNLOCK, units = { "armlab" } },
+	ARM_PAWN        = { name = "Armada Pawn",             type = UnlockTypes.UNIT_UNLOCK, units = { "armpw" } },
+	ARM_BOT_CON     = { name = "Armada Construction Bot", type = UnlockTypes.UNIT_UNLOCK, units = { "armck" } },
+
+	-- Buildings
 
 
-    -- Headstarts
+	-- Headstarts
+	METAL_HEADSTART  = { name = "Metal Headstart",  type = UnlockTypes.RESOURCE, metal = 500 },
+	ENERGY_HEADSTART = { name = "Energy Headstart", type = UnlockTypes.RESOURCE, energy = 2000 },
 
-
+	-- Custom events (see GG.Archipelago.RegisterUnlockHandler)
+	-- SOME_TRAP = { name = "Some Trap", type = UnlockTypes.EVENT, event = "some_trap" },
 
 }
 
-
+-- Unlocks are looked up by name when the client sends them, so two entries sharing
+-- a name would silently shadow each other. Fail loudly instead.
 do
 	local seen = {}
-	for key, name in pairs(Items) do
-		if seen[name] then
-			error("[AP] Duplicate Item name '" .. name .. "' used by " .. seen[name] .. " and " .. key)
+	for key, unlock in pairs(Unlocks) do
+		if type(unlock.name) ~= "string" or type(unlock.type) ~= "string" then
+			error("[AP] Unlock " .. key .. " needs a name and a type")
 		end
-		seen[name] = key
+		if seen[unlock.name] then
+			error("[AP] Duplicate Unlock name '" .. unlock.name .. "' used by " .. seen[unlock.name] .. " and " .. key)
+		end
+		seen[unlock.name] = key
 	end
 end
 
-return setmetatable(Items, {
+return setmetatable(Unlocks, {
 	__index = function(_, key)
-		error("[AP] Unknown Item key: " .. tostring(key), 2)
+		error("[AP] Unknown Unlock key: " .. tostring(key), 2)
 	end,
 	__newindex = function()
-		error("[AP] Items table is read-only", 2)
+		error("[AP] Unlocks table is read-only", 2)
 	end,
 })
