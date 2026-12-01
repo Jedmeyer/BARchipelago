@@ -48,11 +48,7 @@ local BUILD_FACTORY_GOALS = {
 }
 
 local PRODUCED_UNIT_GOALS = {
-	-- Constructors
-	[Locations.FIRST_ARM_T1_CONSTRUCTOR] = { factories = ARM_T1_FACTORIES, kind = "constructor" },
-	[Locations.FIRST_COR_T1_CONSTRUCTOR] = { factories = COR_T1_FACTORIES, kind = "constructor" },
-	[Locations.FIRST_ARM_T2_CONSTRUCTOR] = { factories = ARM_T2_FACTORIES, kind = "constructor" },
-	[Locations.FIRST_COR_T2_CONSTRUCTOR] = { factories = COR_T2_FACTORIES, kind = "constructor" },
+	
 	-- T1 units
 	[Locations.FIRST_ARM_BOT]      = { factories = { "armlab" }, kind = "combat" },
 	[Locations.FIRST_COR_BOT]      = { factories = { "corlab" }, kind = "combat" },
