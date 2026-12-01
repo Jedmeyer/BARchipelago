@@ -50,30 +50,30 @@ local BUILD_FACTORY_GOALS = {
 local PRODUCED_UNIT_GOALS = {
 	
 	-- T1 units
-	[Locations.FIRST_ARM_BOT]      = { factories = { "armlab" }, kind = "combat" },
-	[Locations.FIRST_COR_BOT]      = { factories = { "corlab" }, kind = "combat" },
-	[Locations.FIRST_ARM_VEHICLE]  = { factories = { "armvp" },  kind = "combat" },
-	[Locations.FIRST_COR_VEHICLE]  = { factories = { "corvp" },  kind = "combat" },
-	[Locations.FIRST_ARM_AIRCRAFT] = { factories = { "armap" },  kind = "combat" },
-	[Locations.FIRST_COR_AIRCRAFT] = { factories = { "corap" },  kind = "combat" },
-	[Locations.FIRST_ARM_SHIP]     = { factories = { "armsy" },  kind = "combat" },
-	[Locations.FIRST_COR_SHIP]     = { factories = { "corsy" },  kind = "combat" },
-	[Locations.FIRST_ARM_HOVER]    = { factories = { "armhp", "armfhp" }, kind = "combat" },
-	[Locations.FIRST_COR_HOVER]    = { factories = { "corhp", "corfhp" }, kind = "combat" },
-	[Locations.FIRST_ARM_SEAPLANE] = { factories = { "armplat" }, kind = "combat" },
-	[Locations.FIRST_COR_SEAPLANE] = { factories = { "corplat" }, kind = "combat" },
+	[Locations.FIRST_ARM_BOT_UNIT]      = { factories = { "armlab" }, kind = "combat" },
+	[Locations.FIRST_COR_BOT_UNIT]      = { factories = { "corlab" }, kind = "combat" },
+	[Locations.FIRST_ARM_VEH_UNIT]  = { factories = { "armvp" },  kind = "combat" },
+	[Locations.FIRST_COR_VEH_UNIT]  = { factories = { "corvp" },  kind = "combat" },
+	[Locations.FIRST_ARM_AIR_UNIT] = { factories = { "armap" },  kind = "combat" },
+	[Locations.FIRST_COR_AIR_UNIT] = { factories = { "corap" },  kind = "combat" },
+	[Locations.FIRST_ARM_SEA_UNIT]     = { factories = { "armsy" },  kind = "combat" },
+	[Locations.FIRST_COR_SEA_UNIT]     = { factories = { "corsy" },  kind = "combat" },
+	[Locations.FIRST_ARM_HOV_UNIT]    = { factories = { "armhp", "armfhp" }, kind = "combat" },
+	[Locations.FIRST_COR_HOV_UNIT]    = { factories = { "corhp", "corfhp" }, kind = "combat" },
+	[Locations.FIRST_ARM_SEA_AIR_UNIT] = { factories = { "armplat" }, kind = "combat" },
+	[Locations.FIRST_COR_SEA_AIR_UNIT] = { factories = { "corplat" }, kind = "combat" },
 	-- T2 units
-	[Locations.FIRST_ADV_ARM_BOT]      = { factories = { "armalab" }, kind = "combat" },
-	[Locations.FIRST_ADV_COR_BOT]      = { factories = { "coralab" }, kind = "combat" },
-	[Locations.FIRST_ADV_ARM_VEHICLE]  = { factories = { "armavp" },  kind = "combat" },
-	[Locations.FIRST_ADV_COR_VEHICLE]  = { factories = { "coravp" },  kind = "combat" },
-	[Locations.FIRST_ADV_ARM_AIRCRAFT] = { factories = { "armaap" },  kind = "combat" },
-	[Locations.FIRST_ADV_COR_AIRCRAFT] = { factories = { "coraap" },  kind = "combat" },
-	[Locations.FIRST_ADV_ARM_SHIP]     = { factories = { "armasy" },  kind = "combat" },
-	[Locations.FIRST_ADV_COR_SHIP]     = { factories = { "corasy" },  kind = "combat" },
+	[Locations.FIRST_ARM_T2_BOT_UNIT]      = { factories = { "armalab" }, kind = "combat" },
+	[Locations.FIRST_COR_T2_BOT_UNIT]      = { factories = { "coralab" }, kind = "combat" },
+	[Locations.FIRST_ARM_T2_VEH_UNIT]  = { factories = { "armavp" },  kind = "combat" },
+	[Locations.FIRST_COR_T2_VEH_UNIT]  = { factories = { "coravp" },  kind = "combat" },
+	[Locations.FIRST_ARM_T2_AIR_UNIT] = { factories = { "armaap" },  kind = "combat" },
+	[Locations.FIRST_COR_T2_AIR_UNIT] = { factories = { "coraap" },  kind = "combat" },
+	[Locations.FIRST_ARM_T2_SEA_UNIT]     = { factories = { "armasy" },  kind = "combat" },
+	[Locations.FIRST_COR_T2_SEA_UNIT]     = { factories = { "corasy" },  kind = "combat" },
 	-- Experimental
-	[Locations.FIRST_ARM_EXPERIMENTAL] = { factories = { "armshltx", "armshltxuw" }, kind = "combat" },
-	[Locations.FIRST_COR_EXPERIMENTAL] = { factories = { "corgant", "corgantuw" },   kind = "combat" },
+	[Locations.FIRST_ARM_T3_UNIT] = { factories = { "armshltx", "armshltxuw" }, kind = "combat" },
+	[Locations.FIRST_COR_T3_UNIT] = { factories = { "corgant", "corgantuw" },   kind = "combat" },
 }
 
 -- Hand-picked groups of units by name, for goals that don't follow a factory
@@ -117,14 +117,11 @@ local function addNamedUnits(location, names)
 end
 
 local function addProducedUnits(location, goal)
-	local wantConstructor = (goal.kind == "constructor")
 	for _, factoryName in ipairs(goal.factories) do
 		local factoryDef = defByName(factoryName, location)
 		if factoryDef then
 			for _, optionDefID in ipairs(factoryDef.buildOptions or {}) do
-				if isConstructor(UnitDefs[optionDefID]) == wantConstructor then
-					addCheck(optionDefID, location)
-				end
+					addCheck(optionDefID, location)				
 			end
 		end
 	end
@@ -171,7 +168,7 @@ if gadgetHandler:IsSyncedCode() then
         local list = checksByDefID[unitDefID]
 	    if not list or not GG.Archipelago.IsHumanTeam(teamID) then return end
 	    for _, location in ipairs(list) do
-		    GG.Archipelago.sendCheckWithStopGap(location) -- Will add team id eventually
+		    sendCheckWithStopGap(location) -- Will add team id eventually
 	    end
     end
 
