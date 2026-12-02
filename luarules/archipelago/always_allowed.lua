@@ -9,6 +9,7 @@ return {
         "corfrt", -- COR Floating Light AA
         "corrl", -- COR Light AA
         "cortide", -- Cor Tidals
+        "cordrag", -- Cortex Walls.
 
         "armhp", -- Hovercraft Platform
         "armfhp", -- Naval Hovercraft Platform
@@ -19,4 +20,5 @@ return {
         "armfrt", -- ARM Light AA Floating
         "armrl", -- ARM Light AA
         "armtide", -- ARM Tidal
+        "armdrag", -- ARM Wall
 }

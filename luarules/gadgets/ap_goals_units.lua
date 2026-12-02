@@ -41,8 +41,7 @@ local BUILD_FACTORY_GOALS = {
 	[Locations.FIRST_ADV_COR_SEA_FACTORY] = { "corasy" },
 }
 
-local PRODUCED_UNIT_GOALS = {
-	
+local PRODUCED_UNIT_GOALS = {	
 	-- T1 units
 	[Locations.FIRST_ARM_BOT_UNIT]      = { factories = { "armlab" }, kind = "combat" },
 	[Locations.FIRST_COR_BOT_UNIT]      = { factories = { "corlab" }, kind = "combat" },
@@ -56,6 +55,7 @@ local PRODUCED_UNIT_GOALS = {
 	[Locations.FIRST_COR_HOV_UNIT]    = { factories = { "corhp", "corfhp" }, kind = "combat" },
 	[Locations.FIRST_ARM_SEA_AIR_UNIT] = { factories = { "armplat" }, kind = "combat" },
 	[Locations.FIRST_COR_SEA_AIR_UNIT] = { factories = { "corplat" }, kind = "combat" },
+	
 	-- T2 units
 	[Locations.FIRST_ARM_T2_BOT_UNIT]      = { factories = { "armalab" }, kind = "combat" },
 	[Locations.FIRST_COR_T2_BOT_UNIT]      = { factories = { "coralab" }, kind = "combat" },
@@ -65,6 +65,7 @@ local PRODUCED_UNIT_GOALS = {
 	[Locations.FIRST_COR_T2_AIR_UNIT] = { factories = { "coraap" },  kind = "combat" },
 	[Locations.FIRST_ARM_T2_SEA_UNIT]     = { factories = { "armasy" },  kind = "combat" },
 	[Locations.FIRST_COR_T2_SEA_UNIT]     = { factories = { "corasy" },  kind = "combat" },
+	
 	-- Experimental
 	[Locations.FIRST_ARM_T3_UNIT] = { factories = { "armshltx", "armshltxuw" }, kind = "combat" },
 	[Locations.FIRST_COR_T3_UNIT] = { factories = { "corgant", "corgantuw" },   kind = "combat" },
@@ -72,7 +73,19 @@ local PRODUCED_UNIT_GOALS = {
 
 -- Hand-picked groups of units by name, for goals that don't follow a factory
 local EXTRA_UNIT_GOALS = {
-	-- [Locations.SOME_GOAL] = { "armpw", "corak" },
+	[Locations.FIRST_ARM_T1_DEFENSE] = { "", "" },
+	[Locations.FIRST_COR_T1_DEFENSE] = { "", "" },
+	[Locations.FIRST_ARM_T1_ECO] = { "", "" },
+	[Locations.FIRST_COR_T1_ECO] = { "", "" },
+	[Locations.FIRST_ARM_T2_ECO] = { "", "" },
+	
+	[Locations.FIRST_ARM_AFUS] = { "", "" },
+	[Locations.FIRST_COR_AFUS] = { "", "" },
+	[Locations.FIRST_ARM_FUS] = { "", "" },
+	[Locations.FIRST_COR_FUS] = { "", "" },
+	[Locations.FIRST_ARM_T2_DEFENSE] = { "", "" },
+	[Locations.FIRST_COR_T2_DEFENSE] = { "", "" },
+
 }
 
 local checksSent    = {}  -- Avoid sending the same check twice. Just prevents bombarding the core plugin during match.

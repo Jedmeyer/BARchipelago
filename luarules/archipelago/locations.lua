@@ -103,8 +103,8 @@ local Locations = {
     MATCH_HYDRA_4FFA_ZOMBIES_WIN = "Be the last man standing on Akuma of AT LEAST 4 player FFA of Scavanger Zombies",
     MATCH_SALMIAKKI_8V8_WIN = "Win a match on Salmiakki, with a total of 16 Commanders",    
     MATCH_MEDDITERRANEAN_16FFA_WIN = "Win a match on Medditerranean, with a total of 16 Commanders",
-    MATCH_ARM_WIN  = "Win a match as Armada",
-    MATCH_COR_WIN  = "Win a match as Cortex",
+    MATCH_ARM_WIN  = "Win a match starting as Armada",
+    MATCH_COR_WIN  = "Win a match starting as Cortex",
 
     -- "Map" Objectives
     SUPREME_FLAG = "Build a Flagship on Supreme",
@@ -117,15 +117,13 @@ local Locations = {
     META_GEO_BOMB = "Destroy an enemy Geothermal building using a bomber wing",
     META_FAT_FRONT = "Destroy enemy T1 units using an Armada Fatboy",
     META_GAUNT_FRONT = "Kill an enemy T1 unit with a Gauntlet in the first 5 minutes of a game",
-    META_LT_DROP = "Move a Laser Tower using a AIR transport",
+    META_LT_DROP = "Move a Laser Tower using a Air transport",
     META_STUN_NAVY = "Stun an enemy Ship using an EMP Unit",
     META_MAP_MEX_CONTROL = "Control >=65% of the Metal Extractors on a map",
     META_RECLAIM_WRECK = "Reclaim a wreck",
     META_DEFCON_1 = "Detonate a Nuclear Missile on the Map",
     META_AN_REMINDER = "Shoot down a nuclear missile using an Anti-Nuke",
     META_MAX_GREED = "Build 8... 16... a lot... of Advanced Fusion Reactors"
-
-
 
 }
 

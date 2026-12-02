@@ -134,6 +134,25 @@ local Unlocks = {
 	ARM_T3_UNIT_PACK_2 = { name = "Armada T3 Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armlun", "armraz"}},
 	ARM_T3_UNIT_PACK_3 = { name = "Armada T3 Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armthor", "armbanth"}},
 
+	-- Defensive Units and Buildings
+	ARM_DEFENSE_PACK_1 = { name = "Armada Defense Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"armbeamer", "armtl", "armguard", "armferret"}},
+	ARM_DEFENSE_PACK_2 = { name = "Armada Defense Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armclaw", "armdl", "armhlt", "armcir"}},
+
+	ARM_T2_DEFENSE_PACK_1 = { name = "Armada T2 Defense Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"armpb", "armamb", "armmercury"}},
+	ARM_T2_DEFENSE_PACK_2 = { name = "Armada T2 Defense Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armflak", "armanni", "armemp"}},
+	
+	COR_DEFENSE_PACK_1 = { name = "Cortex Defense Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"corhllt", "cortl", "corpun", "cormadsam"}},
+	COR_DEFENSE_PACK_2 = { name = "Cortex Defense Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"cormaw", "cordl", "corhlt", "corerad"}},
+
+	COR_T2_DEFENSE_PACK_1 = { name = "Cortex T2 Defense Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"corvipe", "cortoast", "corscreamer"}},
+	COR_T2_DEFENSE_PACK_2 = { name = "Cortex T2 Defense Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"corflak", "cordoom", "cortron"}},
+
+	ARM_CON_TURRET = { name = "Armada Construction Turret", type = UnlockTypes.UNIT_UNLOCK, units = {"armnanotc", "armnanotcplat"}},
+	COR_CON_TURRET = { name = "Armada Construction Turret", type = UnlockTypes.UNIT_UNLOCK, units = {"cornanotc", "cornanotcplat"}},
+
+	ARM_T2_ULT_BUILDING_PACK = { name = "Armada T2 Ultimate Buildings Pack", type = UnlockTypes.UNIT_UNLOCK, units = {"armbrtha", "armvulc", "armsilo"}},
+	COR_T2_ULT_BULIDING_PACK = { name = "Cortex T2 Ultimate Buildings Pack", type = UnlockTypes.UNIT_UNLOCK, units = {"corbuzz", "corint", "corsilo"}},
+
 	-- Headstarts
 	METAL_HEADSTART  = { name = "Metal Headstart",  type = UnlockTypes.RESOURCE, metal = 500 },
 	ENERGY_HEADSTART = { name = "Energy Headstart", type = UnlockTypes.RESOURCE, energy = 2000 },
