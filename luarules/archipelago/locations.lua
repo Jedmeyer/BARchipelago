@@ -42,10 +42,7 @@ local Locations = {
     FIRST_COR_HOV_UNIT = "Build First Cortex Hover",
     FIRST_ARM_SEA_AIR_UNIT = "Build First Armada Seaplane Unit",
     FIRST_COR_SEA_AIR_UNIT = "Build First Cortex Seaplane Unit",
-    FIRST_ARM_AMPH_UNIT = "Build First Armada Amphibious Unit",
-    FIRST_COR_AMPH_UNIT = "Build First Cortex Amphibious Unit",
-    FIRST_ARM_UNDW_UNIT = "Build First Armada Underwater Unit",
-    FIRST_COR_UNDW_UNIT = "Build First Cortex Underwater Unit",
+
 
     FIRST_ARM_T2_BOT_UNIT = "Build First Armada T2 Bot",
     FIRST_COR_T2_BOT_UNIT = "Build First Cortex T2 Bot",
@@ -75,13 +72,6 @@ local Locations = {
     FIRST_COR_T2_DEFENSE = "Build First Cortex T2 Defense Building",
     
 
-    -- First Hybrid
-    FIRST_ARM_T1_AA = "Build First Armada T1 Anti-Air Unit/Building",
-    FIRST_COR_T1_AA = "Build First Cortex T1 Anti-Air Unit/Building",
-    FIRST_ARM_T2_AA = "Build First Armada T2 Anti-Air Unit/Building",
-    FIRST_COR_T2_AA = "Build First Cortex T2 Anti-Air Unit/Building",
-
-
     -- "Combat" Objectives
     KILL_COR_MEX = "Destroy an enemy Cortex Metal Extractor",
     KILL_ARM_MEX = "Destroy an enemy Armada Metal Extractor",
@@ -100,7 +90,7 @@ local Locations = {
 
     -- "Match" Objectives
     MATCH_SUPREME_8V8_WIN = "Win a match on Supreme, with a total of 16 Commanders",
-    MATCH_HYDRA_4FFA_ZOMBIES_WIN = "Be the last man standing on Akuma of AT LEAST 4 player FFA of Scavanger Zombies",
+    MATCH_HYDRA_4FFA_ZOMBIES_WIN = "Be the last Commander standing on Akuma of AT LEAST 4 player FFA of Scavanger Zombies",
     MATCH_SALMIAKKI_8V8_WIN = "Win a match on Salmiakki, with a total of 16 Commanders",    
     MATCH_MEDDITERRANEAN_16FFA_WIN = "Win a match on Medditerranean, with a total of 16 Commanders",
     MATCH_ARM_WIN  = "Win a match starting as Armada",
@@ -123,7 +113,7 @@ local Locations = {
     META_RECLAIM_WRECK = "Reclaim a wreck",
     META_DEFCON_1 = "Detonate a Nuclear Missile on the Map",
     META_AN_REMINDER = "Shoot down a nuclear missile using an Anti-Nuke",
-    META_MAX_GREED = "Build 8... 16... a lot... of Advanced Fusion Reactors"
+    META_MAX_GREED = "Build 8... 16... a lot... of Advanced Fusion Reactors",
 
 }
 

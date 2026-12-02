@@ -201,7 +201,7 @@ local EXTRA_UNIT_GOALS = {
 		"armkraken",  -- Gorgon (Floating Rapid-fire Plasma Tower)
 		"armfflak",   -- Naval Arbalest (Anti-Air Flak Gun, Naval)
 	},
-	[Locations.FIRST_COR_T2_DEFENSE] = { 
+	[Locations.FIRST_COR_T2_DEFENSE] = {
 		-- Land
 		"corvipe",     -- Scorpion (Pop-up Sabot Battery)
 		"cortoast",    -- Persecutor (Pop-up Plasma Artillery)
