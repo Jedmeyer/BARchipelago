@@ -148,7 +148,7 @@ local Unlocks = {
 	COR_T2_DEFENSE_PACK_2 = { name = "Cortex T2 Defense Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"corflak", "cordoom", "cortron"}},
 
 	ARM_CON_TURRET = { name = "Armada Construction Turret", type = UnlockTypes.UNIT_UNLOCK, units = {"armnanotc", "armnanotcplat"}},
-	COR_CON_TURRET = { name = "Armada Construction Turret", type = UnlockTypes.UNIT_UNLOCK, units = {"cornanotc", "cornanotcplat"}},
+	COR_CON_TURRET = { name = "Cortex Construction Turret", type = UnlockTypes.UNIT_UNLOCK, units = {"cornanotc", "cornanotcplat"}},
 
 	ARM_T2_ULT_BUILDING_PACK = { name = "Armada T2 Ultimate Buildings Pack", type = UnlockTypes.UNIT_UNLOCK, units = {"armbrtha", "armvulc", "armsilo"}},
 	COR_T2_ULT_BULIDING_PACK = { name = "Cortex T2 Ultimate Buildings Pack", type = UnlockTypes.UNIT_UNLOCK, units = {"corbuzz", "corint", "corsilo"}},
