@@ -30,6 +30,7 @@ local BUILD_FACTORY_GOALS = {
 	[Locations.FIRST_COR_HOV_FACTORY]     = { "corhp", "corfhp" },
 	[Locations.FIRST_ARM_SEA_AIR_FACTORY] = { "armplat" },
 	[Locations.FIRST_COR_SEA_AIR_FACTORY] = { "corplat" },
+	
 	-- T2
 	[Locations.FIRST_ADV_ARM_BOT_FACTORY] = { "armalab" },
 	[Locations.FIRST_ADV_COR_BOT_FACTORY] = { "coralab" },
@@ -73,19 +74,156 @@ local PRODUCED_UNIT_GOALS = {
 
 -- Hand-picked groups of units by name, for goals that don't follow a factory
 local EXTRA_UNIT_GOALS = {
-	[Locations.FIRST_ARM_T1_DEFENSE] = { "", "" },
-	[Locations.FIRST_COR_T1_DEFENSE] = { "", "" },
-	[Locations.FIRST_ARM_T1_ECO] = { "", "" },
-	[Locations.FIRST_COR_T1_ECO] = { "", "" },
-	[Locations.FIRST_ARM_T2_ECO] = { "", "" },
-	
-	[Locations.FIRST_ARM_AFUS] = { "", "" },
-	[Locations.FIRST_COR_AFUS] = { "", "" },
-	[Locations.FIRST_ARM_FUS] = { "", "" },
-	[Locations.FIRST_COR_FUS] = { "", "" },
-	[Locations.FIRST_ARM_T2_DEFENSE] = { "", "" },
-	[Locations.FIRST_COR_T2_DEFENSE] = { "", "" },
 
+	[Locations.FIRST_ARM_T1_DEFENSE] = { 
+		"armllt",    -- Sentry (Light Laser Tower)
+		"armbeamer", -- Beamer (Beam Laser Turret)
+		"armhlt",    -- Overwatch (Area Control Laser Tower)
+		"armclaw",   -- Dragon's Claw (Pop-up Lightning Turret)
+		"armguard",  -- Gauntlet (Area Control Plasma Artillery)
+		"armrl",     -- Nettle (Light Anti-Air Tower)
+		"armferret", -- Ferret (Pop-Up Anti-Air Missile Battery)
+		"armcir",    -- Chainsaw (Medium-Range Anti-Air Missile Battery)
+		"armdl",     -- Anemone (Coastal Torpedo Launcher)
+		-- Naval
+		"armtl",     -- Harpoon (Offshore Torpedo Launcher)
+		"armfhlt",   -- Manta (Floating Heavy Laser Tower)
+		"armfrt",    -- Naval Nettle (Floating Anti-Air Tower) 
+	},
+
+	[Locations.FIRST_COR_T1_DEFENSE] = {  
+		"corllt",    -- Guard (Light Laser Tower)
+		"corhllt",   -- Twin Guard (Anti-Swarm Double Guard)
+		"corhlt",    -- Warden (Area Control Laser Tower)
+		"cormaw",    -- Dragon's Maw (Pop-up Flamethrower Turret)
+		"corpun",    -- Agitator (Area Control Plasma Artillery)
+		"corrl",     -- Thistle (Light Anti-Air Tower)
+		"cormadsam", -- SAM (Hardened Anti-Air Missile Battery)
+		"corerad",   -- Eradicator (Medium-Range Anti-Air Missile Battery)
+		"cordl",     -- Jellyfish (Coastal Torpedo Launcher)
+		-- Naval
+		"cortl",     -- Urchin (Offshore Torpedo Launcher)
+		"corfhlt",   -- Coral (Floating Heavy Laser Tower)
+		"corfrt",    -- Slingshot (Floating Anti-Air Tower)
+	},
+
+	[Locations.FIRST_ARM_T1_ECO] = {
+	
+		"armmex",    -- Metal Extractor
+		"armmakr",   -- Energy Converter
+		"armmstor",  -- Metal Storage
+
+		-- Energy
+		"armsolar",  -- Solar Collector
+		"armadvsol", -- Advanced Solar Collector
+		"armwin",    -- Wind Turbine
+		"armgeo",    -- Geothermal Powerplant
+		"armestor",  -- Energy Storage
+
+		-- Naval
+		"armtide",   -- Tidal Generator
+		"armfmkr",   -- Naval Energy Converter
+		"armuwms",   -- Naval Metal Storage
+		"armuwes",   -- Naval Energy Storage 
+	},
+	[Locations.FIRST_COR_T1_ECO] = { -- Metal
+		"cormex",    -- Metal Extractor
+		"cormakr",   -- Energy Converter 
+		"cormstor",  -- Metal Storage
+
+		-- Energy
+		"corsolar",  -- Solar Collector
+		"coradvsol", -- Advanced Solar Collector
+		"corwin",    -- Wind Turbine
+		"corgeo",    -- Geothermal Powerplant
+		"corestor",  -- Energy Storage
+		-- Naval
+		"cortide",   -- Tidal Generator
+		"corfmkr",   -- Naval Energy Converter
+		"coruwms",   -- Naval Metal Storage
+		"coruwes",   -- Naval Energy Storage
+ 	},
+
+	[Locations.FIRST_ARM_T2_ECO] = { -- Metal
+		"armmoho",    -- Advanced Metal Extractor
+		"armmmkr",    -- Advanced Energy Converter (600 E -> 10.3 M)
+		"armuwadvms", -- Hardened Metal Storage
+
+		-- Energy
+		"armfus",     -- Fusion Reactor
+		"armckfus",   -- Cloakable Fusion Reactor
+		"armafus",    -- Advanced Fusion Reactor
+		"armageo",    -- Advanced Geothermal Powerplant
+		"armgmm",     -- Prude (Safe Geothermal Powerplant)
+		"armuwadves", -- Hardened Energy Storage
+
+		-- Naval
+		"armuwfus",   -- Naval Fusion Reactor
+		"armuwmme",   -- Naval Advanced Metal Extractor
+		"armuwmmm",   -- Naval Advanced Energy Converter
+	},
+	[Locations.FIRST_ARM_T2_ECO] = {
+		-- Metal
+		"cormoho",    -- Advanced Metal Extractor
+		"cormmkr",    -- Advanced Energy Converter 
+		"coruwadvms", -- Hardened Metal Storage
+
+		-- Energy
+		"corfus",     -- Fusion Reactor
+		"corafus",    -- Advanced Fusion Reactor
+		"corageo",    -- Advanced Geothermal Powerplant
+		"coruwadves", -- Hardened Energy Storage
+
+		-- Naval
+		"coruwfus",   -- Naval Fusion Reactor
+		"coruwmme",   -- Naval Advanced Metal Extractor
+		"coruwmmm",   -- Naval Advanced Energy Converter
+	},
+	
+	[Locations.FIRST_ARM_AFUS] = { "armafus" },
+	[Locations.FIRST_COR_AFUS] = { "corafus" },
+
+	[Locations.FIRST_ARM_T2_DEFENSE] = { 
+		"armpb",      -- Pit Bull (Pop-up Gauss Cannon)
+		"armamb",     -- Rattlesnake (Cloakable Pop-up Plasma Artillery)
+		"armanni",    -- Pulsar (Tachyon Accelerator)
+		"armflak",    -- Arbalest (Anti-Air Flak Gun)
+		"armmercury", -- Mercury (Long Range Anti-Air Tower)
+
+		"armbrtha",   -- Basilica (Long Range Plasma Cannon)
+		"armemp",     -- Paralyzer (EMP Missile Launcher)
+		"armsilo",    -- Armageddon (Nuclear ICBM Launcher)
+		"armamd",     -- Citadel (Anti-Nuke System)
+		"armgate",    -- Keeper (Plasma Shield)
+		"armfort",    -- Fortification Wall
+		-- Naval
+		"armatl",     -- Moray (Advanced Torpedo Launcher)
+		"armkraken",  -- Gorgon (Floating Rapid-fire Plasma Tower)
+		"armfflak",   -- Naval Arbalest (Anti-Air Flak Gun, Naval)
+	},
+	[Locations.FIRST_COR_T2_DEFENSE] = { 
+		-- Land
+		"corvipe",     -- Scorpion (Pop-up Sabot Battery)
+		"cortoast",    -- Persecutor (Pop-up Plasma Artillery)
+		"cordoom",     -- Bulwark (Energy Weapon)
+
+		-- Anti-air
+		"corflak",     -- Birdshot (Anti-Air Flak Gun)
+		"corscreamer", -- Screamer (Long Range Anti-Air Tower)
+
+		-- Long range / strategic
+		"corint",      -- Basilisk (Long Range Plasma Cannon)
+		"cortron",     -- Catalyst (Tactical Missile Launcher)
+		"corsilo",     -- Apocalypse (Nuclear ICBM Launcher)
+		"corfmd",      -- Prevailer (Anti-Nuke System)
+		"corgate",     -- Overseer (Plasma Shield)
+		"corfort",     -- Fortification Wall
+
+		-- Naval
+		"coratl",      -- Lamprey (Advanced Torpedo Launcher)
+		"corfdoom",    -- Devastator (Floating Multi-Weapon Platform)
+		"corenaa",     -- Naval Birdshot (Anti-Air Flak Gun, Naval)
+	},
 }
 
 local checksSent    = {}  -- Avoid sending the same check twice. Just prevents bombarding the core plugin during match.
