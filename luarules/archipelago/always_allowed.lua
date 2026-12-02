@@ -1,24 +1,15 @@
-return {         
-        -- Hover start. Cortex then Armada.     
-        "corhp",     -- Hovercraft Platform  
-        "corfhp",  -- Naval Hovercraft Platform
-        "corch",      -- Construction Hovercraft   
-        "corsh", -- Construction Hovercraft
-        "cormex", -- COR MEX
-        "corwin", -- COR Wind
-        "corfrt", -- COR Floating Light AA
-        "corrl", -- COR Light AA
-        "cortide", -- Cor Tidals
-        "cordrag", -- Cortex Walls.
-
-        "armhp", -- Hovercraft Platform
-        "armfhp", -- Naval Hovercraft Platform
-        "armch", -- Construction Hovercraft
-        "armsh", -- Construction Hovercraft
-        "armmex", -- ARM Mex
-        "armwin", -- ARM Wind
-        "armfrt", -- ARM Light AA Floating
-        "armrl", -- ARM Light AA
-        "armtide", -- ARM Tidal
-        "armdrag", -- ARM Wall
+-- Armada hover start, buildable from the first match.
+-- Cortex's equivalent set is the COR_FACTION unlock in unlocks.lua.
+return {
+        "armhp",   -- Hovercraft Platform
+        "armfhp",  -- Naval Hovercraft Platform
+        "armch",   -- Construction Hovercraft
+        "armsh",   -- Seeker (Fast Attack Hovercraft)
+        "armmex",  -- Metal Extractor
+        "armwin",  -- Wind Turbine
+        "armtide", -- Tidal Generator
+        "armllt",  -- Sentry (Light Laser Tower)
+        "armrl",   -- Nettle (Light Anti-Air Tower)
+        "armfrt",  -- Naval Nettle (Floating Anti-Air Tower)
+        "armdrag", -- Dragon's Teeth (Wall)
 }

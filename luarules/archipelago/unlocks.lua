@@ -12,6 +12,21 @@ local UnlockTypes = VFS.Include("luarules/archipelago/unlock_types.lua")
 -- Yes these aren't all "unlocks", but we're still calling them that.
 local Unlocks = {
 
+	-- Factions. Armada is the starting faction (its start set is in always_allowed.lua).
+	COR_FACTION = { name = "Cortex Faction", type = UnlockTypes.UNIT_UNLOCK, units = {
+		"corhp",   -- Hovercraft Platform
+		"corfhp",  -- Naval Hovercraft Platform
+		"corch",   -- Construction Hovercraft
+		"corsh",   -- Goon (Fast Attack Hovercraft)
+		"cormex",  -- Metal Extractor
+		"corwin",  -- Wind Turbine
+		"cortide", -- Tidal Generator
+		"corllt",  -- Guard (Light Laser Tower)
+		"corrl",   -- Thistle (Light Anti-Air Tower)
+		"corfrt",  -- Slingshot (Floating Anti-Air Tower)
+		"cordrag", -- Dragon's Teeth (Wall)
+	}},
+
 	-- Hovers. Only 3 packs.
 	COR_HOV_UNIT_PACK_1 = { name = "Cortex Hover Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"corsnap", "corah"}},
 	COR_HOV_UNIT_PACK_2 = { name = "Cortex Hover Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"cormh", "corhal"}},
@@ -121,6 +136,17 @@ local Unlocks = {
 	COR_T2_NAV_UNIT_PACK_3 = { name = "Cortex T2 Ship Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"corcrus", "corsjam", "corblackhy"}},
 	COR_T2_NAV_UNIT_PACK_4 = { name = "Cortex T2 Ship Unit Pack 4", type = UnlockTypes.UNIT_UNLOCK, units = {"corfship", "corantiship", "corshark"}},
 
+	-- Armada Seaplanes
+	ARM_SEA_AIR_FACTORY = { name = "Armada Seaplane Platform", type = UnlockTypes.UNIT_UNLOCK, units = { "armplat" } },
+	ARM_SEA_AIR_UNIT_PACK_1 = { name = "Armada Seaplane Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"armcsa", "armsfig"}},   -- Construction Seaplane, Cyclone
+	ARM_SEA_AIR_UNIT_PACK_2 = { name = "Armada Seaplane Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armseap", "armsaber"}}, -- Puffin, Sabre
+	ARM_SEA_AIR_UNIT_PACK_3 = { name = "Armada Seaplane Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armsb", "armsehak"}},   -- Tsunami, Horizon
+
+	-- Cortex Seaplanes
+	COR_SEA_AIR_FACTORY = { name = "Cortex Seaplane Platform", type = UnlockTypes.UNIT_UNLOCK, units = { "corplat" } },
+	COR_SEA_AIR_UNIT_PACK_1 = { name = "Cortex Seaplane Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"corcsa", "corsfig"}},   -- Construction Seaplane, Bat
+	COR_SEA_AIR_UNIT_PACK_2 = { name = "Cortex Seaplane Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"corseap", "corcut"}},   -- Monsoon, Cutlass
+	COR_SEA_AIR_UNIT_PACK_3 = { name = "Cortex Seaplane Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"corsb", "corhunt"}},     -- Dam Buster, Watcher
 
 	-- Cortex T3
 	COR_GANTRY = { name = "Cortex Experimental Gantry",          type = UnlockTypes.UNIT_UNLOCK, units = { "corgant", "corgantuw" } },

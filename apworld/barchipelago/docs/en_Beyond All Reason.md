@@ -6,8 +6,9 @@ Factories, units and buildings start locked. Each Archipelago item unlocks a fac
 units/buildings (or grants a resource headstart). Reaching milestones in your matches, such as
 building your first factory of a type or your first unit from it, sends checks.
 
-You start with a hover start: hover platforms, construction hovercraft, metal extractors, wind,
-tidal, light anti-air and walls are always available.
+You start as Armada with a hover start: hover platforms, construction hovercraft, metal
+extractors, wind, tidal, light laser towers, light anti-air and walls are always available.
+Cortex is an unlock: the "Cortex Faction" item gives Cortex the same starting set.
 
 ## What is the goal?
 

@@ -26,8 +26,10 @@ ID_BASE = 0xBA0000  # Arbitrary, just keeps BAR ids recognisable
 ID_SPAN = 1 << 20
 
 LOCATION_RE = re.compile(r'^\s*([A-Z0-9_]+)\s*=\s*"([^"]*)"')
+# One unlock entry, which may span lines and contain one nested table (units = {...})
 UNLOCK_RE = re.compile(
-    r'^\s*([A-Z0-9_]+)\s*=\s*\{\s*name\s*=\s*"([^"]+)"\s*,\s*type\s*=\s*UnlockTypes\.([A-Z_]+)(.*)\}'
+    r'\b([A-Z0-9_]+)\s*=\s*\{\s*name\s*=\s*"([^"]+)"\s*,\s*type\s*=\s*UnlockTypes\.([A-Z_]+)'
+    r"((?:[^{}]|\{[^{}]*\})*)\}"
 )
 UNITS_RE = re.compile(r"units\s*=\s*\{([^}]*)\}")
 NUMBER_FIELD_RE = re.compile(r"\b(metal|energy)\s*=\s*(\d+)")
@@ -53,10 +55,8 @@ def parse_locations() -> dict[str, str]:
 
 def parse_unlocks() -> dict[str, dict]:
     unlocks: dict[str, dict] = {}
-    for line in UNLOCKS_LUA.read_text(encoding="utf-8").splitlines():
-        match = UNLOCK_RE.match(strip_comment(line))
-        if not match:
-            continue
+    text = "\n".join(strip_comment(line) for line in UNLOCKS_LUA.read_text(encoding="utf-8").splitlines())
+    for match in UNLOCK_RE.finditer(text):
         key, name, unlock_type, rest = match.groups()
         units_match = UNITS_RE.search(rest)
         entry = {

@@ -113,6 +113,7 @@ LOCATIONS: dict[str, LocationData] = {
 
 # Keyed by APUnlock enum key (unlocks.lua)
 UNLOCKS: dict[str, UnlockData] = {
+    'COR_FACTION': UnlockData('Cortex Faction', 12431425, 'UNIT_UNLOCK', units=('corhp', 'corfhp', 'corch', 'corsh', 'cormex', 'corwin', 'cortide', 'corllt', 'corrl', 'corfrt', 'cordrag')),
     'COR_HOV_UNIT_PACK_1': UnlockData('Cortex Hover Unit Pack 1', 12670924, 'UNIT_UNLOCK', units=('corsnap', 'corah')),
     'COR_HOV_UNIT_PACK_2': UnlockData('Cortex Hover Unit Pack 2', 13108854, 'UNIT_UNLOCK', units=('cormh', 'corhal')),
     'ARM_HOV_UNIT_PACK_1': UnlockData('Armada Hover Unit Pack 1', 12740710, 'UNIT_UNLOCK', units=('armanac', 'armah', 'armmh')),
@@ -193,6 +194,14 @@ UNLOCKS: dict[str, UnlockData] = {
     'COR_T2_NAV_UNIT_PACK_2': UnlockData('Cortex T2 Ship Unit Pack 2', 12623225, 'UNIT_UNLOCK', units=('corhacs', 'corarch', 'cormship')),
     'COR_T2_NAV_UNIT_PACK_3': UnlockData('Cortex T2 Ship Unit Pack 3', 12299759, 'UNIT_UNLOCK', units=('corcrus', 'corsjam', 'corblackhy')),
     'COR_T2_NAV_UNIT_PACK_4': UnlockData('Cortex T2 Ship Unit Pack 4', 12531788, 'UNIT_UNLOCK', units=('corfship', 'corantiship', 'corshark')),
+    'ARM_SEA_AIR_FACTORY': UnlockData('Armada Seaplane Platform', 13061274, 'UNIT_UNLOCK', units=('armplat',)),
+    'ARM_SEA_AIR_UNIT_PACK_1': UnlockData('Armada Seaplane Unit Pack 1', 12934022, 'UNIT_UNLOCK', units=('armcsa', 'armsfig')),
+    'ARM_SEA_AIR_UNIT_PACK_2': UnlockData('Armada Seaplane Unit Pack 2', 12323388, 'UNIT_UNLOCK', units=('armseap', 'armsaber')),
+    'ARM_SEA_AIR_UNIT_PACK_3': UnlockData('Armada Seaplane Unit Pack 3', 12532394, 'UNIT_UNLOCK', units=('armsb', 'armsehak')),
+    'COR_SEA_AIR_FACTORY': UnlockData('Cortex Seaplane Platform', 12350256, 'UNIT_UNLOCK', units=('corplat',)),
+    'COR_SEA_AIR_UNIT_PACK_1': UnlockData('Cortex Seaplane Unit Pack 1', 12291628, 'UNIT_UNLOCK', units=('corcsa', 'corsfig')),
+    'COR_SEA_AIR_UNIT_PACK_2': UnlockData('Cortex Seaplane Unit Pack 2', 12771222, 'UNIT_UNLOCK', units=('corseap', 'corcut')),
+    'COR_SEA_AIR_UNIT_PACK_3': UnlockData('Cortex Seaplane Unit Pack 3', 13233920, 'UNIT_UNLOCK', units=('corsb', 'corhunt')),
     'COR_GANTRY': UnlockData('Cortex Experimental Gantry', 12730671, 'UNIT_UNLOCK', units=('corgant', 'corgantuw')),
     'COR_T3_UNIT_PACK_1': UnlockData('Cortex T3 Unit Pack 1', 12436682, 'UNIT_UNLOCK', units=('corsok', 'corkarg', 'cordemon')),
     'COR_T3_UNIT_PACK_2': UnlockData('Cortex T3 Unit Pack 2', 12883312, 'UNIT_UNLOCK', units=('corshiva', 'corcat')),

@@ -2,8 +2,8 @@
 
 A location is only created in a seed if it has an entry in LOCATION_RULES, so the
 mod has to be able to send it and some combination of unlocks has to make it
-reachable. Locations without a rule yet (combat, match, map, meta, seaplanes, T2
-eco, ...) just aren't in the multiworld until one is added here.
+reachable. Locations without a rule yet (combat, match, map, meta, T2 eco,
+fusion, ...) just aren't in the multiworld until one is added here.
 """
 
 from __future__ import annotations
@@ -93,9 +93,10 @@ def packs(prefix: str) -> list[str]:
 #   * The commander builds every T1 factory and T1 defenses / eco.
 #   * Each T2 factory is built by a T1 constructor of the same type
 #     (con bot -> T2 bot lab, con vehicle -> T2 vehicle plant, ...).
+#   * The seaplane platform is built by the T1 construction ship.
 #   * The gantry is built by any T2 constructor.
-#   * Hover factory, hover con and the starter buildings in always_allowed.lua
-#     need nothing.
+#   * The hover start (always_allowed.lua for Armada, the COR_FACTION unlock for
+#     Cortex) needs nothing else.
 #
 # FACTORY_TYPES maps a location type (BOT/VEH/AIR/SEA) to unlock key parts.
 # The con packs are the packs that contain that factory's constructor; None means
@@ -120,47 +121,71 @@ FACTORY_TYPES = {
 
 GANTRY = {"ARM": "ARM_GANTRY", "COR": "COR_GANTRY"}
 
+# Armada is the starting faction. Every Cortex location also needs the faction unlock,
+# which carries Cortex's start set (hover platform, con, mex, wind, LLT, ...).
+FACTION_UNLOCK = {"ARM": None, "COR": "COR_FACTION"}
+
 
 def build_rules() -> dict[str, Rule]:
     rules: dict[str, Rule] = {}
 
     for faction, types in FACTORY_TYPES.items():
-        t2_constructors: list[Rule] = []
-
-        for loc_type, (part, t1_con_pack, t2_con_pack) in types.items():
-            t1_factory = Has(f"{faction}_{part}_FACTORY")
-            rules[f"FIRST_{faction}_{loc_type}_FACTORY"] = t1_factory
-            rules[f"FIRST_{faction}_{loc_type}_UNIT"] = t1_factory & any_of(packs(f"{faction}_{part}_UNIT_PACK_"))
-
-            if t1_con_pack is None:
-                continue
-            t2_factory = t1_factory & Has(t1_con_pack) & Has(f"{faction}_T2_{part}_FACTORY")
-            rules[f"FIRST_ADV_{faction}_{loc_type}_FACTORY"] = t2_factory
-            rules[f"FIRST_{faction}_T2_{loc_type}_UNIT"] = t2_factory & any_of(packs(f"{faction}_T2_{part}_UNIT_PACK_"))
-
-            if t2_con_pack is not None:
-                t2_constructors.append(t2_factory & Has(t2_con_pack))
-
-        # Hover start: platform, con and a combat hover are always allowed
-        rules[f"FIRST_{faction}_HOV_FACTORY"] = Free()
-        rules[f"FIRST_{faction}_HOV_UNIT"] = Free()
-
-        # Nettle / Thistle and the mex are always allowed, and the commander builds them
-        rules[f"FIRST_{faction}_T1_DEFENSE"] = Free()
-        rules[f"FIRST_{faction}_T1_ECO"] = Free()
-
-        if t2_constructors:
-            any_t2_con = Any(*t2_constructors)
-            rules[f"FIRST_{faction}_T2_DEFENSE"] = any_t2_con & any_of(
-                packs(f"{faction}_T2_DEFENSE_PACK_") + packs(f"{faction}_T2_ULT_")
-            )
-            rules[f"FIRST_{faction}_T3_UNIT"] = (
-                any_t2_con & Has(GANTRY[faction]) & any_of(packs(f"{faction}_T3_UNIT_PACK_"))
-            )
+        faction_rules = build_faction_rules(faction, types)
+        gate = FACTION_UNLOCK[faction]
+        for key, rule in faction_rules.items():
+            if gate is not None:
+                rule = Has(gate) if isinstance(rule, Free) else Has(gate) & rule
+            rules[key] = rule
 
     unknown = set(rules) - set(LOCATIONS)
     if unknown:
         raise KeyError(f"Rules for unknown locations: {sorted(unknown)}")
+    return rules
+
+
+def build_faction_rules(faction: str, types: dict) -> dict[str, Rule]:
+    rules: dict[str, Rule] = {}
+    t2_constructors: list[Rule] = []
+    t1_constructors: dict[str, Rule] = {}
+
+    for loc_type, (part, t1_con_pack, t2_con_pack) in types.items():
+        t1_factory = Has(f"{faction}_{part}_FACTORY")
+        rules[f"FIRST_{faction}_{loc_type}_FACTORY"] = t1_factory
+        rules[f"FIRST_{faction}_{loc_type}_UNIT"] = t1_factory & any_of(packs(f"{faction}_{part}_UNIT_PACK_"))
+
+        if t1_con_pack is None:
+            continue
+        t1_constructors[loc_type] = t1_factory & Has(t1_con_pack)
+        t2_factory = t1_constructors[loc_type] & Has(f"{faction}_T2_{part}_FACTORY")
+        rules[f"FIRST_ADV_{faction}_{loc_type}_FACTORY"] = t2_factory
+        rules[f"FIRST_{faction}_T2_{loc_type}_UNIT"] = t2_factory & any_of(packs(f"{faction}_T2_{part}_UNIT_PACK_"))
+
+        if t2_con_pack is not None:
+            t2_constructors.append(t2_factory & Has(t2_con_pack))
+
+    # Seaplane platform: assumed to be built by the T1 construction ship
+    if "SEA" in t1_constructors:
+        seaplane_platform = t1_constructors["SEA"] & Has(f"{faction}_SEA_AIR_FACTORY")
+        rules[f"FIRST_{faction}_SEA_AIR_FACTORY"] = seaplane_platform
+        rules[f"FIRST_{faction}_SEA_AIR_UNIT"] = seaplane_platform & any_of(packs(f"{faction}_SEA_AIR_UNIT_PACK_"))
+
+    # Hover start: platform, con and a combat hover come with the faction
+    rules[f"FIRST_{faction}_HOV_FACTORY"] = Free()
+    rules[f"FIRST_{faction}_HOV_UNIT"] = Free()
+
+    # The LLT and the mex come with the faction, and the commander builds them
+    rules[f"FIRST_{faction}_T1_DEFENSE"] = Free()
+    rules[f"FIRST_{faction}_T1_ECO"] = Free()
+
+    if t2_constructors:
+        any_t2_con = Any(*t2_constructors)
+        rules[f"FIRST_{faction}_T2_DEFENSE"] = any_t2_con & any_of(
+            packs(f"{faction}_T2_DEFENSE_PACK_") + packs(f"{faction}_T2_ULT_")
+        )
+        rules[f"FIRST_{faction}_T3_UNIT"] = (
+            any_t2_con & Has(GANTRY[faction]) & any_of(packs(f"{faction}_T3_UNIT_PACK_"))
+        )
+
     return rules
 
 
