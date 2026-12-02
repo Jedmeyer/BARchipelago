@@ -38,7 +38,7 @@ local Unlocks = {
 	COR_BOT_UNIT_PACK_3 = { name = "Cortex Bot Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"corthud" }},
 	COR_BOT_UNIT_PACK_4 = { name = "Cortex Bot Unit Pack 4", type = UnlockTypes.UNIT_UNLOCK, units = {"corck"}},
 
-	COR_T2_BOT_FACTORY = { name = "Cortex T2 Bot Lab"},
+	COR_T2_BOT_FACTORY = { name = "Cortex T2 Bot Lab", type = UnlockTypes.UNIT_UNLOCK, units = { "coralab" }},
 	COR_T2_BOT_UNIT_PACK_1 = { name = "Cortex T2 Bot Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"corack", "corvoyr", "corspec"}},
 	COR_T2_BOT_UNIT_PACK_2 = { name = "Cortex T2 Bot Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"corfast", "corpyro", "corspy" }},
 	COR_T2_BOT_UNIT_PACK_3 = { name = "Cortex T2 Bot Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"corsumo", "corcan", "cortermite"}},
@@ -53,7 +53,7 @@ local Unlocks = {
 	ARM_VEH_UNIT_PACK_5 = { name = "Armada Vehicle Unit Pack 5", type = UnlockTypes.UNIT_UNLOCK, units = {"armstump" }},
 
 
-	ARM_T2_VEH_FACTORY = { name = "Armada T2 Vehicle Factory"},
+	ARM_T2_VEH_FACTORY = { name = "Armada T2 Vehicle Factory", type = UnlockTypes.UNIT_UNLOCK, units = { "armavp" }},
 	ARM_T2_VEH_UNIT_PACK_1 = { name = "Armada T2 Vehicle Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"armconsul", "armcroc", "armlatnk"}},
 	ARM_T2_VEH_UNIT_PACK_2 = { name = "Armada T2 Vehicle Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armacv", "armseer", "armjam" }},
 	ARM_T2_VEH_UNIT_PACK_3 = { name = "Armada T2 Vehicle Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armmart", "armmanni", "armyork"}},
@@ -67,7 +67,7 @@ local Unlocks = {
 	COR_VEH_UNIT_PACK_4 = { name = "Cortex Vehicle Unit Pack 4", type = UnlockTypes.UNIT_UNLOCK, units = {"cormist", "corlevlr" }},
 	COR_VEH_UNIT_PACK_5 = { name = "Cortex Vehicle Unit Pack 5", type = UnlockTypes.UNIT_UNLOCK, units = {"corraid" }},
 	
-	COR_T2_VEH_FACTORY = { name = "Cortex T2 Vehicle Factory"},
+	COR_T2_VEH_FACTORY = { name = "Cortex T2 Vehicle Factory", type = UnlockTypes.UNIT_UNLOCK, units = { "coravp" }},
 	COR_T2_VEH_UNIT_PACK_1 = { name = "Cortex T2 Vehicle Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"cortrem", "corparrow", "corsala"}},
 	COR_T2_VEH_UNIT_PACK_2 = { name = "Cortex T2 Vehicle Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"coracv", "corvrad", "coreter" }},
 	COR_T2_VEH_UNIT_PACK_3 = { name = "Cortex T2 Vehicle Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"cormart", "corban", "corsent"}},
