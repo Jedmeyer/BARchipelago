@@ -1,11 +1,11 @@
-from BaseClasses import ItemClassification, Region, Tutorial
+from BaseClasses import ItemClassification, LocationProgressType, Region, Tutorial
 from worlds.AutoWorld import WebWorld, World
 
 from .data import LOCATIONS, UNLOCKS
 from .items import FILLER_KEYS, GAME_NAME, ITEM_NAME_TO_ID, ITEM_NAME_TO_KEY, BARItem, classification_for
 from .locations import LOCATION_NAME_TO_ID, VICTORY_ITEM, VICTORY_LOCATION, BARLocation
 from .options import BAROptions
-from .rules import LOCATION_RULES
+from .rules import EXCLUDED_LOCATIONS, LOCATION_RULES
 
 
 class BARWebWorld(WebWorld):
@@ -50,7 +50,10 @@ class BARWorld(World):
 
         for key in LOCATION_RULES:
             loc = LOCATIONS[key]
-            menu.locations.append(BARLocation(self.player, loc.name, loc.ap_id, menu))
+            location = BARLocation(self.player, loc.name, loc.ap_id, menu)
+            if key in EXCLUDED_LOCATIONS:
+                location.progress_type = LocationProgressType.EXCLUDED
+            menu.locations.append(location)
 
         victory = BARLocation(self.player, VICTORY_LOCATION, None, menu)
         victory.place_locked_item(BARItem(VICTORY_ITEM, ItemClassification.progression, None, self.player))

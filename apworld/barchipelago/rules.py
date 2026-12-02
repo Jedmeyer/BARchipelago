@@ -2,8 +2,8 @@
 
 A location is only created in a seed if it has an entry in LOCATION_RULES, so the
 mod has to be able to send it and some combination of unlocks has to make it
-reachable. Locations without a rule yet (combat, match, map, meta, T2 eco,
-fusion, ...) just aren't in the multiworld until one is added here.
+reachable. Locations without a rule yet (Legion kills, the zombies match, map,
+meta, T2 eco, fusion, ...) just aren't in the multiworld until one is added here.
 """
 
 from __future__ import annotations
@@ -119,11 +119,21 @@ FACTORY_TYPES = {
     },
 }
 
+
 GANTRY = {"ARM": "ARM_GANTRY", "COR": "COR_GANTRY"}
 
 # Armada is the starting faction. Every Cortex location also needs the faction unlock,
 # which carries Cortex's start set (hover platform, con, mex, wind, LLT, ...).
 FACTION_UNLOCK = {"ARM": None, "COR": "COR_FACTION"}
+
+# Kills: the commander alone can fight, so these need nothing. The Legion ones need a
+# Legion opponent, which a seed can't guarantee, so they're left out for now.
+KILL_LOCATIONS = [f"KILL_{faction}_{kind}" for faction in ("ARM", "COR") for kind in ("UNIT", "MEX", "ECO", "FACTORY", "COM")]
+
+# Map wins need a big lobby on a specific map. They're in logic from the start, but
+# excluded so only filler lands there and nobody is forced into a 16-player game.
+# MATCH_HYDRA_4FFA_ZOMBIES_WIN is left out until the mod can detect the zombies setup.
+MAP_WIN_LOCATIONS = ["MATCH_SUPREME_8V8_WIN", "MATCH_SALMIAKKI_8V8_WIN", "MATCH_MEDDITERRANEAN_16FFA_WIN"]
 
 
 def build_rules() -> dict[str, Rule]:
@@ -137,6 +147,9 @@ def build_rules() -> dict[str, Rule]:
                 rule = Has(gate) if isinstance(rule, Free) else Has(gate) & rule
             rules[key] = rule
 
+    for key in KILL_LOCATIONS + MAP_WIN_LOCATIONS:
+        rules[key] = Free()
+
     unknown = set(rules) - set(LOCATIONS)
     if unknown:
         raise KeyError(f"Rules for unknown locations: {sorted(unknown)}")
@@ -145,13 +158,29 @@ def build_rules() -> dict[str, Rule]:
 
 def build_faction_rules(faction: str, types: dict) -> dict[str, Rule]:
     rules: dict[str, Rule] = {}
-    t2_constructors: list[Rule] = []
+    producers: dict[str, Rule] = {}  # unlock key prefix -> what lets you build that pack's units
     t1_constructors: dict[str, Rule] = {}
+    t2_constructors: list[Rule] = []
+
+    # Hover start: platform, con and a combat hover come with the faction.
+    # The hover con (or the commander) also builds the T1 defense packs.
+    rules[f"FIRST_{faction}_HOV_FACTORY"] = Free()
+    rules[f"FIRST_{faction}_HOV_UNIT"] = Free()
+    producers[f"{faction}_HOV_UNIT_PACK_"] = Free()
+    producers[f"{faction}_DEFENSE_PACK_"] = Free()
+
+    # The LLT and the mex come with the faction, and the commander builds them
+    rules[f"FIRST_{faction}_T1_DEFENSE"] = Free()
+    rules[f"FIRST_{faction}_T1_ECO"] = Free()
+
+    # Win a match as this faction
+    rules[f"MATCH_{faction}_WIN"] = Free()
 
     for loc_type, (part, t1_con_pack, t2_con_pack) in types.items():
         t1_factory = Has(f"{faction}_{part}_FACTORY")
         rules[f"FIRST_{faction}_{loc_type}_FACTORY"] = t1_factory
         rules[f"FIRST_{faction}_{loc_type}_UNIT"] = t1_factory & any_of(packs(f"{faction}_{part}_UNIT_PACK_"))
+        producers[f"{faction}_{part}_UNIT_PACK_"] = t1_factory
 
         if t1_con_pack is None:
             continue
@@ -159,6 +188,7 @@ def build_faction_rules(faction: str, types: dict) -> dict[str, Rule]:
         t2_factory = t1_constructors[loc_type] & Has(f"{faction}_T2_{part}_FACTORY")
         rules[f"FIRST_ADV_{faction}_{loc_type}_FACTORY"] = t2_factory
         rules[f"FIRST_{faction}_T2_{loc_type}_UNIT"] = t2_factory & any_of(packs(f"{faction}_T2_{part}_UNIT_PACK_"))
+        producers[f"{faction}_T2_{part}_UNIT_PACK_"] = t2_factory
 
         if t2_con_pack is not None:
             t2_constructors.append(t2_factory & Has(t2_con_pack))
@@ -168,23 +198,29 @@ def build_faction_rules(faction: str, types: dict) -> dict[str, Rule]:
         seaplane_platform = t1_constructors["SEA"] & Has(f"{faction}_SEA_AIR_FACTORY")
         rules[f"FIRST_{faction}_SEA_AIR_FACTORY"] = seaplane_platform
         rules[f"FIRST_{faction}_SEA_AIR_UNIT"] = seaplane_platform & any_of(packs(f"{faction}_SEA_AIR_UNIT_PACK_"))
-
-    # Hover start: platform, con and a combat hover come with the faction
-    rules[f"FIRST_{faction}_HOV_FACTORY"] = Free()
-    rules[f"FIRST_{faction}_HOV_UNIT"] = Free()
-
-    # The LLT and the mex come with the faction, and the commander builds them
-    rules[f"FIRST_{faction}_T1_DEFENSE"] = Free()
-    rules[f"FIRST_{faction}_T1_ECO"] = Free()
+        producers[f"{faction}_SEA_AIR_UNIT_PACK_"] = seaplane_platform
 
     if t2_constructors:
         any_t2_con = Any(*t2_constructors)
+        gantry = any_t2_con & Has(GANTRY[faction])
+        rules[f"FIRST_T3_{faction}_FACTORY"] = gantry
+        rules[f"FIRST_{faction}_T3_UNIT"] = gantry & any_of(packs(f"{faction}_T3_UNIT_PACK_"))
         rules[f"FIRST_{faction}_T2_DEFENSE"] = any_t2_con & any_of(
             packs(f"{faction}_T2_DEFENSE_PACK_") + packs(f"{faction}_T2_ULT_")
         )
-        rules[f"FIRST_{faction}_T3_UNIT"] = (
-            any_t2_con & Has(GANTRY[faction]) & any_of(packs(f"{faction}_T3_UNIT_PACK_"))
-        )
+        producers[f"{faction}_T3_UNIT_PACK_"] = gantry
+        producers[f"{faction}_T2_DEFENSE_PACK_"] = any_t2_con
+        producers[f"{faction}_T2_ULT_"] = any_t2_con
+
+    # "Build a unit from <pack>": the pack plus whatever builds its units
+    for key, unlock in UNLOCKS.items():
+        if unlock.type != "UNIT_UNLOCK" or "_PACK" not in key or not key.startswith(f"{faction}_"):
+            continue
+        prefix = next((p for p in producers if key.startswith(p)), None)
+        if prefix is None:
+            raise KeyError(f"No producer rule for {key}; add its prefix to build_faction_rules()")
+        producer = producers[prefix]
+        rules[f"USE_{key}"] = Has(key) if isinstance(producer, Free) else producer & Has(key)
 
     return rules
 
@@ -193,3 +229,6 @@ LOCATION_RULES: dict[str, Rule] = build_rules()
 
 # Unlocks some rule depends on; these are classified as progression.
 PROGRESSION_UNLOCKS: set[str] = set().union(*(rule.keys() for rule in LOCATION_RULES.values()))
+
+# In logic, but only filler may be placed there
+EXCLUDED_LOCATIONS: set[str] = set(MAP_WIN_LOCATIONS)

@@ -12,6 +12,7 @@ function gadget:GetInfo()
 end
 
 local Locations = VFS.Include("luarules/archipelago/locations.lua")
+local Unlocks   = VFS.Include("luarules/archipelago/unlocks.lua")
 
 
 -- Any unit the listed factories can produce completes the goal.
@@ -40,6 +41,10 @@ local BUILD_FACTORY_GOALS = {
 	[Locations.FIRST_ADV_COR_AIR_FACTORY] = { "coraap" },
 	[Locations.FIRST_ADV_ARM_SEA_FACTORY] = { "armasy" },
 	[Locations.FIRST_ADV_COR_SEA_FACTORY] = { "corasy" },
+
+	-- T3
+	[Locations.FIRST_T3_ARM_FACTORY] = { "armshltx", "armshltxuw" },
+	[Locations.FIRST_T3_COR_FACTORY] = { "corgant", "corgantuw" },
 }
 
 local PRODUCED_UNIT_GOALS = {	
@@ -291,6 +296,12 @@ function gadget:Initialize()
 	end
 	for location, names in pairs(EXTRA_UNIT_GOALS) do
 		addNamedUnits(location, names)
+	end
+	-- Pack "use" checks: locations.lua adds USE_<unlock key> for every unit pack
+	for key, location in pairs(Locations) do
+		if key:sub(1, 4) == "USE_" then
+			addNamedUnits(location, Unlocks[key:sub(5)].units)
+		end
 	end
 	if 1 then dumpGoals() end
 end

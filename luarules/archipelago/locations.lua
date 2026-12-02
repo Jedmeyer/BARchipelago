@@ -115,6 +115,121 @@ local Locations = {
     META_AN_REMINDER = "Shoot down a nuclear missile using an Anti-Nuke",
     META_MAX_GREED = "Build 8... 16... a lot... of Advanced Fusion Reactors",
 
+    -- Pack "use" checks: build any unit from the pack. Key is USE_<unlock key>.
+    USE_COR_HOV_UNIT_PACK_1 = "Build a unit from Cortex Hover Unit Pack 1",
+    USE_COR_HOV_UNIT_PACK_2 = "Build a unit from Cortex Hover Unit Pack 2",
+
+    USE_ARM_HOV_UNIT_PACK_1 = "Build a unit from Armada Hover Unit Pack 1",
+
+    USE_ARM_BOT_UNIT_PACK_1 = "Build a unit from Armada Bot Unit Pack 1",
+    USE_ARM_BOT_UNIT_PACK_2 = "Build a unit from Armada Bot Unit Pack 2",
+    USE_ARM_BOT_UNIT_PACK_3 = "Build a unit from Armada Bot Unit Pack 3",
+    USE_ARM_BOT_UNIT_PACK_4 = "Build a unit from Armada Bot Unit Pack 4",
+
+    USE_ARM_T2_BOT_UNIT_PACK_1 = "Build a unit from Armada T2 Bot Unit Pack 1",
+    USE_ARM_T2_BOT_UNIT_PACK_2 = "Build a unit from Armada T2 Bot Unit Pack 2",
+    USE_ARM_T2_BOT_UNIT_PACK_3 = "Build a unit from Armada T2 Bot Unit Pack 3",
+    USE_ARM_T2_BOT_UNIT_PACK_4 = "Build a unit from Armada T2 Bot Unit Pack 4",
+    USE_ARM_T2_BOT_UNIT_PACK_5 = "Build a unit from Armada T2 Bot Unit Pack 5",
+
+    USE_COR_BOT_UNIT_PACK_1 = "Build a unit from Cortex Bot Unit Pack 1",
+    USE_COR_BOT_UNIT_PACK_2 = "Build a unit from Cortex Bot Unit Pack 2",
+    USE_COR_BOT_UNIT_PACK_3 = "Build a unit from Cortex Bot Unit Pack 3",
+    USE_COR_BOT_UNIT_PACK_4 = "Build a unit from Cortex Bot Unit Pack 4",
+
+    USE_COR_T2_BOT_UNIT_PACK_1 = "Build a unit from Cortex T2 Bot Unit Pack 1",
+    USE_COR_T2_BOT_UNIT_PACK_2 = "Build a unit from Cortex T2 Bot Unit Pack 2",
+    USE_COR_T2_BOT_UNIT_PACK_3 = "Build a unit from Cortex T2 Bot Unit Pack 3",
+    USE_COR_T2_BOT_UNIT_PACK_4 = "Build a unit from Cortex T2 Bot Unit Pack 4",
+    USE_COR_T2_BOT_UNIT_PACK_5 = "Build a unit from Cortex T2 Bot Unit Pack 5",
+
+    USE_ARM_VEH_UNIT_PACK_1 = "Build a unit from Armada Vehicle Unit Pack 1",
+    USE_ARM_VEH_UNIT_PACK_2 = "Build a unit from Armada Vehicle Unit Pack 2",
+    USE_ARM_VEH_UNIT_PACK_3 = "Build a unit from Armada Vehicle Unit Pack 3",
+    USE_ARM_VEH_UNIT_PACK_4 = "Build a unit from Armada Vehicle Unit Pack 4",
+
+    USE_ARM_T2_VEH_UNIT_PACK_1 = "Build a unit from Armada T2 Vehicle Unit Pack 1",
+    USE_ARM_T2_VEH_UNIT_PACK_2 = "Build a unit from Armada T2 Vehicle Unit Pack 2",
+    USE_ARM_T2_VEH_UNIT_PACK_3 = "Build a unit from Armada T2 Vehicle Unit Pack 3",
+    USE_ARM_T2_VEH_UNIT_PACK_4 = "Build a unit from Armada T2 Vehicle Unit Pack 4",
+
+    USE_COR_VEH_UNIT_PACK_1 = "Build a unit from Cortex Vehicle Unit Pack 1",
+    USE_COR_VEH_UNIT_PACK_2 = "Build a unit from Cortex Vehicle Unit Pack 2",
+    USE_COR_VEH_UNIT_PACK_3 = "Build a unit from Cortex Vehicle Unit Pack 3",
+    USE_COR_VEH_UNIT_PACK_4 = "Build a unit from Cortex Vehicle Unit Pack 4",
+    USE_COR_VEH_UNIT_PACK_5 = "Build a unit from Cortex Vehicle Unit Pack 5",
+
+    USE_COR_T2_VEH_UNIT_PACK_1 = "Build a unit from Cortex T2 Vehicle Unit Pack 1",
+    USE_COR_T2_VEH_UNIT_PACK_2 = "Build a unit from Cortex T2 Vehicle Unit Pack 2",
+    USE_COR_T2_VEH_UNIT_PACK_3 = "Build a unit from Cortex T2 Vehicle Unit Pack 3",
+    USE_COR_T2_VEH_UNIT_PACK_4 = "Build a unit from Cortex T2 Vehicle Unit Pack 4",
+
+    USE_COR_AIR_UNIT_PACK_1 = "Build a unit from Cortex Air Unit Pack 1",
+    USE_COR_AIR_UNIT_PACK_2 = "Build a unit from Cortex Air Unit Pack 2",
+    USE_COR_AIR_UNIT_PACK_3 = "Build a unit from Cortex Air Unit Pack 3",
+
+    USE_COR_T2_AIR_UNIT_PACK_1 = "Build a unit from Cortex T2 Air Unit Pack 1",
+    USE_COR_T2_AIR_UNIT_PACK_2 = "Build a unit from Cortex T2 Air Unit Pack 2",
+    USE_COR_T2_AIR_UNIT_PACK_3 = "Build a unit from Cortex T2 Air Unit Pack 3",
+
+    USE_ARM_AIR_UNIT_PACK_1 = "Build a unit from Armada Air Unit Pack 1",
+    USE_ARM_AIR_UNIT_PACK_2 = "Build a unit from Armada Air Unit Pack 2",
+    USE_ARM_AIR_UNIT_PACK_3 = "Build a unit from Armada Air Unit Pack 3",
+
+    USE_ARM_T2_AIR_UNIT_PACK_1 = "Build a unit from Armada T2 Air Unit Pack 1",
+    USE_ARM_T2_AIR_UNIT_PACK_2 = "Build a unit from Armada T2 Air Unit Pack 2",
+    USE_ARM_T2_AIR_UNIT_PACK_3 = "Build a unit from Armada T2 Air Unit Pack 3",
+
+    USE_ARM_NAV_UNIT_PACK_1 = "Build a unit from Armada Ship Unit Pack 1",
+    USE_ARM_NAV_UNIT_PACK_2 = "Build a unit from Armada Ship Unit Pack 2",
+    USE_ARM_NAV_UNIT_PACK_3 = "Build a unit from Armada Ship Unit Pack 3",
+
+    USE_ARM_T2_NAV_UNIT_PACK_1 = "Build a unit from Armada T2 Ship Unit Pack 1",
+    USE_ARM_T2_NAV_UNIT_PACK_2 = "Build a unit from Armada T2 Ship Unit Pack 2",
+    USE_ARM_T2_NAV_UNIT_PACK_3 = "Build a unit from Armada T2 Ship Unit Pack 3",
+    USE_ARM_T2_NAV_UNIT_PACK_4 = "Build a unit from Armada T2 Ship Unit Pack 4",
+
+    USE_COR_NAV_UNIT_PACK_1 = "Build a unit from Cortex Ship Unit Pack 1",
+    USE_COR_NAV_UNIT_PACK_2 = "Build a unit from Cortex Ship Unit Pack 2",
+    USE_COR_NAV_UNIT_PACK_3 = "Build a unit from Cortex Ship Unit Pack 3",
+
+    USE_COR_T2_NAV_UNIT_PACK_1 = "Build a unit from Cortex T2 Ship Unit Pack 1",
+    USE_COR_T2_NAV_UNIT_PACK_2 = "Build a unit from Cortex T2 Ship Unit Pack 2",
+    USE_COR_T2_NAV_UNIT_PACK_3 = "Build a unit from Cortex T2 Ship Unit Pack 3",
+    USE_COR_T2_NAV_UNIT_PACK_4 = "Build a unit from Cortex T2 Ship Unit Pack 4",
+
+    USE_ARM_SEA_AIR_UNIT_PACK_1 = "Build a unit from Armada Seaplane Unit Pack 1",
+    USE_ARM_SEA_AIR_UNIT_PACK_2 = "Build a unit from Armada Seaplane Unit Pack 2",
+    USE_ARM_SEA_AIR_UNIT_PACK_3 = "Build a unit from Armada Seaplane Unit Pack 3",
+
+    USE_COR_SEA_AIR_UNIT_PACK_1 = "Build a unit from Cortex Seaplane Unit Pack 1",
+    USE_COR_SEA_AIR_UNIT_PACK_2 = "Build a unit from Cortex Seaplane Unit Pack 2",
+    USE_COR_SEA_AIR_UNIT_PACK_3 = "Build a unit from Cortex Seaplane Unit Pack 3",
+
+    USE_COR_T3_UNIT_PACK_1 = "Build a unit from Cortex T3 Unit Pack 1",
+    USE_COR_T3_UNIT_PACK_2 = "Build a unit from Cortex T3 Unit Pack 2",
+    USE_COR_T3_UNIT_PACK_3 = "Build a unit from Cortex T3 Unit Pack 3",
+
+    USE_ARM_T3_UNIT_PACK_1 = "Build a unit from Armada T3 Unit Pack 1",
+    USE_ARM_T3_UNIT_PACK_2 = "Build a unit from Armada T3 Unit Pack 2",
+    USE_ARM_T3_UNIT_PACK_3 = "Build a unit from Armada T3 Unit Pack 3",
+
+    USE_ARM_DEFENSE_PACK_1 = "Build a unit from Armada Defense Pack 1",
+    USE_ARM_DEFENSE_PACK_2 = "Build a unit from Armada Defense Pack 2",
+
+    USE_ARM_T2_DEFENSE_PACK_1 = "Build a unit from Armada T2 Defense Pack 1",
+    USE_ARM_T2_DEFENSE_PACK_2 = "Build a unit from Armada T2 Defense Pack 2",
+
+    USE_COR_DEFENSE_PACK_1 = "Build a unit from Cortex Defense Pack 1",
+    USE_COR_DEFENSE_PACK_2 = "Build a unit from Cortex Defense Pack 2",
+
+    USE_COR_T2_DEFENSE_PACK_1 = "Build a unit from Cortex T2 Defense Pack 1",
+    USE_COR_T2_DEFENSE_PACK_2 = "Build a unit from Cortex T2 Defense Pack 2",
+
+    USE_ARM_T2_ULT_BUILDING_PACK = "Build a unit from Armada T2 Ultimate Buildings Pack",
+
+    USE_COR_T2_ULT_BULIDING_PACK = "Build a unit from Cortex T2 Ultimate Buildings Pack",
+
 }
 
 -- Location names are used as table keys by the goal gadgets, so two keys sharing

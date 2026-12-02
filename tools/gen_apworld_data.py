@@ -73,6 +73,19 @@ def parse_unlocks() -> dict[str, dict]:
     return unlocks
 
 
+def check_pack_locations(locations: dict[str, str], unlocks: dict[str, dict]) -> list[str]:
+    """Every unit pack needs a USE_<key> location in locations.lua, and vice versa.
+
+    ap_goals_units.lua maps USE_<key> to that unlock's units, so a missing or stray
+    entry means a pack whose check can never be sent.
+    """
+    packs = {key for key, unlock in unlocks.items() if unlock["type"] == "UNIT_UNLOCK" and "_PACK" in key}
+    uses = {key[len("USE_"):] for key in locations if key.startswith("USE_")}
+    errors = [f"locations.lua is missing USE_{key} for unlock {key}" for key in sorted(packs - uses)]
+    errors += [f"locations.lua has USE_{key} but unlocks.lua has no unit pack {key}" for key in sorted(uses - packs)]
+    return errors
+
+
 def check_unique(kind: str, entries: dict[str, str]) -> list[str]:
     errors = []
     seen_names: dict[str, str] = {}
@@ -93,6 +106,7 @@ def main() -> int:
     unlocks = parse_unlocks()
 
     errors = check_unique("Location", locations)
+    errors += check_pack_locations(locations, unlocks)
     errors += check_unique("Unlock", {key: u["name"] for key, u in unlocks.items()})
     if errors:
         print("\n".join(errors), file=sys.stderr)
