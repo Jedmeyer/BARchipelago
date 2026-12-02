@@ -107,7 +107,7 @@ FACTORY_TYPES = {
     "ARM": {
         "BOT": ("BOT", "ARM_BOT_UNIT_PACK_3", "ARM_T2_BOT_UNIT_PACK_1"),  # armck, armack
         "VEH": ("VEH", "ARM_VEH_UNIT_PACK_1", "ARM_T2_VEH_UNIT_PACK_2"),  # armbeaver, armacv
-        "AIR": ("AIR", None, None),  # no pack has armca / armaca yet
+        "AIR": ("AIR", "ARM_AIR_UNIT_PACK_1", "ARM_T2_AIR_UNIT_PACK_1"),  # armca, armaca
         "SEA": ("NAV", "ARM_NAV_UNIT_PACK_2", "ARM_T2_NAV_UNIT_PACK_1"),  # armcs, armacsub
     },
     "COR": {

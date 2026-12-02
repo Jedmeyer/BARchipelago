@@ -87,14 +87,14 @@ local Unlocks = {
 
 	-- Armada Air
 	ARM_AIR_FACTORY = { name = "Armada Air Factory",          type = UnlockTypes.UNIT_UNLOCK, units = { "armap" } },
-	ARM_AIR_UNIT_PACK_1 = { name = "Armada Air Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"armawac", "armbrawl", "armstil"}},
-	ARM_AIR_UNIT_PACK_2 = { name = "Armada Air Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armdfly", "armlance", "armpnix"}},
-	ARM_AIR_UNIT_PACK_3 = { name = "Armada Air Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armliche", "armhawk", "armblade"}},		
+	ARM_AIR_UNIT_PACK_1 = { name = "Armada Air Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"armca", "armpeep"}},     -- Construction Aircraft, Blink
+	ARM_AIR_UNIT_PACK_2 = { name = "Armada Air Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armfig", "armkam"}},     -- Falcon, Banshee
+	ARM_AIR_UNIT_PACK_3 = { name = "Armada Air Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armthund", "armatlas"}}, -- Stormbringer, Stork
 
 	ARM_T2_AIR_FACTORY = { name = "Armada T2 Air Factory",    type = UnlockTypes.UNIT_UNLOCK, units = { "armaap" } },
-	ARM_T2_AIR_UNIT_PACK_1 = { name = "Armada T2 Air Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"coraca", "corawac", "corape"}},
-	ARM_T2_AIR_UNIT_PACK_2 = { name = "Armada T2 Air Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"cortitan", "corseah", "corhurc" }},
-	ARM_T2_AIR_UNIT_PACK_3 = { name = "Armada T2 Air Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"corvamp", "corcrw"}},
+	ARM_T2_AIR_UNIT_PACK_1 = { name = "Armada T2 Air Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"armaca", "armawac", "armbrawl"}},              -- Adv. Construction Aircraft, Oracle, Roughneck
+	ARM_T2_AIR_UNIT_PACK_2 = { name = "Armada T2 Air Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armlance", "armpnix", "armstil", "armdfly"}}, -- Cormorant, Blizzard, Stiletto, Abductor
+	ARM_T2_AIR_UNIT_PACK_3 = { name = "Armada T2 Air Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armliche", "armhawk", "armblade"}},          -- Liche, Highwind, Hornet
 
 	-- Armada Naval
 	ARM_NAV_FACTORY = { name = "Armada Ship Factory",          type = UnlockTypes.UNIT_UNLOCK, units = { "armsy" } },
