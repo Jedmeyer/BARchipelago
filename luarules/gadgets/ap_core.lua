@@ -25,6 +25,10 @@ if gadgetHandler:IsSyncedCode() then
 
 	local Unlocks        = VFS.Include("luarules/archipelago/unlocks.lua")
 	local UnlockTypes    = VFS.Include("luarules/archipelago/unlock_types.lua")
+	-- Plain copy of the enum for lookups from messages: the enum's __index errors on
+	-- unknown keys, a bad message shouldn't crash the gadget, and synced Lua has no rawget.
+	local unlocksByKey   = {}
+	for key, unlock in pairs(Unlocks) do unlocksByKey[key] = unlock end
 	local unlockHandlers = {}  -- [APUnlockType] = function(unlock, teamIDs); [UnlockTypes.EVENT] is a table keyed by event id
 
 	-- Only restrict human players; AI opponents keep their full roster
@@ -90,8 +94,7 @@ if gadgetHandler:IsSyncedCode() then
 
 	---@param unlockKey string An APUnlock enum key, e.g. "ARM_PAWN"
 	local function receiveUnlock(unlockKey)
-		-- rawget: the enum's __index errors on unknown keys, and a bad message shouldn't crash the gadget
-		local unlock = rawget(Unlocks, unlockKey)
+		local unlock = unlocksByKey[unlockKey]
 		if not unlock then
 			Spring.Echo("[AP] Unknown unlock: " .. unlockKey)
 			return
