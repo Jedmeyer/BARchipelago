@@ -48,9 +48,9 @@ local Unlocks = {
 	-- Armada VEH
 	ARM_VEH_FACTORY = { name = "Armada Vehicle Factory",          type = UnlockTypes.UNIT_UNLOCK, units = { "armvp" } },
 	ARM_VEH_UNIT_PACK_1 = { name = "Armada Vehicle Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"armbeaver", "armpincer"}},
-	ARM_VEH_UNIT_PACK_2 = { name = "Armada Vehicle Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armart", "armfav", "armflash"}},
-	ARM_VEH_UNIT_PACK_4 = { name = "Armada Vehicle Unit Pack 4", type = UnlockTypes.UNIT_UNLOCK, units = {"armsam", "armjanus" }},
-	ARM_VEH_UNIT_PACK_5 = { name = "Armada Vehicle Unit Pack 5", type = UnlockTypes.UNIT_UNLOCK, units = {"armstump" }},
+	ARM_VEH_UNIT_PACK_2 = { name = "Armada Vehicle Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armart", "armfav", "armflash"}},
+	ARM_VEH_UNIT_PACK_3 = { name = "Armada Vehicle Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armsam", "armjanus" }},
+	ARM_VEH_UNIT_PACK_4 = { name = "Armada Vehicle Unit Pack 4", type = UnlockTypes.UNIT_UNLOCK, units = {"armstump" }},
 
 
 	ARM_T2_VEH_FACTORY = { name = "Armada T2 Vehicle Factory", type = UnlockTypes.UNIT_UNLOCK, units = { "armavp" }},
@@ -86,7 +86,7 @@ local Unlocks = {
 	COR_T2_AIR_UNIT_PACK_3 = { name = "Cortex T2 Air Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"corvamp", "corcrw"}},
 
 	-- Armada Air
-	ARM_AIR_FACTORY = { name = "Armada Air Factory",          type = UnlockTypes.UNIT_UNLOCK, units = { "armaap" } },
+	ARM_AIR_FACTORY = { name = "Armada Air Factory",          type = UnlockTypes.UNIT_UNLOCK, units = { "armap" } },
 	ARM_AIR_UNIT_PACK_1 = { name = "Armada Air Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"armawac", "armbrawl", "armstil"}},
 	ARM_AIR_UNIT_PACK_2 = { name = "Armada Air Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armdfly", "armlance", "armpnix"}},
 	ARM_AIR_UNIT_PACK_3 = { name = "Armada Air Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armliche", "armhawk", "armblade"}},		
@@ -97,12 +97,12 @@ local Unlocks = {
 	ARM_T2_AIR_UNIT_PACK_3 = { name = "Armada T2 Air Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"corvamp", "corcrw"}},
 
 	-- Armada Naval
-	ARM_NAV_FACTORY = { name = "Armada Ship Factory",          type = UnlockTypes.UNIT_UNLOCK, units = { "armsp" } },
+	ARM_NAV_FACTORY = { name = "Armada Ship Factory",          type = UnlockTypes.UNIT_UNLOCK, units = { "armsy" } },
 	ARM_NAV_UNIT_PACK_1 = { name = "Armada Ship Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"armsub", "armrecl"}},
 	ARM_NAV_UNIT_PACK_2 = { name = "Armada Ship Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armcs", "armdecade", "armpt"}},
-	ARM_NAV_UNIT_PACK_3 = { name = "Armada Ship Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armship", "armroy"}},		
+	ARM_NAV_UNIT_PACK_3 = { name = "Armada Ship Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armpship", "armroy"}},		
 
-	ARM_T2_NAV_FACTORY = { name = "Armada T2 Ship Factory",    type = UnlockTypes.UNIT_UNLOCK, units = { "armasp" } },
+	ARM_T2_NAV_FACTORY = { name = "Armada T2 Ship Factory",    type = UnlockTypes.UNIT_UNLOCK, units = { "armasy" } },
 	ARM_T2_NAV_UNIT_PACK_1 = { name = "Armada T2 Ship Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"armacsub", "armserpent", "armbats"}},
 	ARM_T2_NAV_UNIT_PACK_2 = { name = "Armada T2 Ship Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"armhacs", "armaas", "armship" }},
 	ARM_T2_NAV_UNIT_PACK_3 = { name = "Armada T2 Ship Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"armcrus", "armsjam", "armepoch"}},
@@ -110,12 +110,12 @@ local Unlocks = {
 
 	
 	-- Cortex Naval
-	COR_NAV_FACTORY = { name = "Cortex Ship Factory",          type = UnlockTypes.UNIT_UNLOCK, units = { "corsp" } },
+	COR_NAV_FACTORY = { name = "Cortex Ship Factory",          type = UnlockTypes.UNIT_UNLOCK, units = { "corsy" } },
 	COR_NAV_UNIT_PACK_1 = { name = "Cortex Ship Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"corsub", "correcl"}},
-	COR_NAV_UNIT_PACK_2 = { name = "Cortex Ship Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"corcs", "corsupp", "corpt"}},
-	COR_NAV_UNIT_PACK_3 = { name = "Cortex Ship Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"corship", "corroy"}},		
+	COR_NAV_UNIT_PACK_2 = { name = "Cortex Ship Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"corcs", "coresupp", "corpt"}},
+	COR_NAV_UNIT_PACK_3 = { name = "Cortex Ship Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"corpship", "corroy"}},		
 	
-	COR_T2_NAV_FACTORY = { name = "Cortex T2 Ship Factory",    type = UnlockTypes.UNIT_UNLOCK, units = { "corasp" } },
+	COR_T2_NAV_FACTORY = { name = "Cortex T2 Ship Factory",    type = UnlockTypes.UNIT_UNLOCK, units = { "corasy" } },
 	COR_T2_NAV_UNIT_PACK_1 = { name = "Cortex T2 Ship Unit Pack 1", type = UnlockTypes.UNIT_UNLOCK, units = {"coracsub", "corssub", "corbats"}},
 	COR_T2_NAV_UNIT_PACK_2 = { name = "Cortex T2 Ship Unit Pack 2", type = UnlockTypes.UNIT_UNLOCK, units = {"corhacs", "corarch", "cormship" }},
 	COR_T2_NAV_UNIT_PACK_3 = { name = "Cortex T2 Ship Unit Pack 3", type = UnlockTypes.UNIT_UNLOCK, units = {"corcrus", "corsjam", "corblackhy"}},
@@ -153,7 +153,9 @@ local Unlocks = {
 	ARM_T2_ULT_BUILDING_PACK = { name = "Armada T2 Ultimate Buildings Pack", type = UnlockTypes.UNIT_UNLOCK, units = {"armbrtha", "armvulc", "armsilo"}},
 	COR_T2_ULT_BULIDING_PACK = { name = "Cortex T2 Ultimate Buildings Pack", type = UnlockTypes.UNIT_UNLOCK, units = {"corbuzz", "corint", "corsilo"}},
 
+	AMEX = { name = "Advanced Metal Extractors", type = UnlockTypes.UNIT_UNLOCK, units = { "cormoho", "armmoho"}},
 	-- Headstarts
+	
 	METAL_HEADSTART  = { name = "Metal Headstart",  type = UnlockTypes.RESOURCE, metal = 500 },
 	ENERGY_HEADSTART = { name = "Energy Headstart", type = UnlockTypes.RESOURCE, energy = 2000 },
 	REZBOT_HEADSTART = { name = "Rezbot Headstart", type = UnlockTypes.EVENT}

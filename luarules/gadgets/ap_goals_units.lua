@@ -162,7 +162,7 @@ local EXTRA_UNIT_GOALS = {
 		"armuwmme",   -- Naval Advanced Metal Extractor
 		"armuwmmm",   -- Naval Advanced Energy Converter
 	},
-	[Locations.FIRST_ARM_T2_ECO] = {
+	[Locations.FIRST_COR_T2_ECO] = {
 		-- Metal
 		"cormoho",    -- Advanced Metal Extractor
 		"cormmkr",    -- Advanced Energy Converter 
