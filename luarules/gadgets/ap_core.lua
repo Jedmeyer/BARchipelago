@@ -23,6 +23,14 @@ if gadgetHandler:IsSyncedCode() then
         }  -- commanders and anything you never want locked. Imported during initialization.
 	local checksSent    = {}  -- avoid sending the same check twice. Imported during initialization.
 
+	local Unlocks        = VFS.Include("luarules/archipelago/unlocks.lua")
+	local UnlockTypes    = VFS.Include("luarules/archipelago/unlock_types.lua")
+	-- Plain copy of the enum for lookups from messages: the enum's __index errors on
+	-- unknown keys, a bad message shouldn't crash the gadget, and synced Lua has no rawget.
+	local unlocksByKey   = {}
+	for key, unlock in pairs(Unlocks) do unlocksByKey[key] = unlock end
+	local unlockHandlers = {}  -- [APUnlockType] = function(unlock, teamIDs); [UnlockTypes.EVENT] is a table keyed by event id
+
 	-- Only restrict human players; AI opponents keep their full roster
 	local function isHumanTeam(teamID)
 		if teamID == Spring.GetGaiaTeamID() then return false end
@@ -34,6 +42,7 @@ if gadgetHandler:IsSyncedCode() then
 		return not unlocked[unitDefID] and not alwaysAllowed[unitDefID]
 	end
 
+    ---@param locationName APLocation
 	local function sendCheck(locationName)
 		if checksSent[locationName] then return end
 		checksSent[locationName] = true
@@ -60,6 +69,66 @@ if gadgetHandler:IsSyncedCode() then
 		end
 	end
 
+	local function humanTeams()
+		local teams = {}
+		for _, teamID in ipairs(Spring.GetTeamList()) do
+			if isHumanTeam(teamID) then teams[#teams + 1] = teamID end
+		end
+		return teams
+	end
+
+	---Register what happens when an unlock of `unlockType` is received.
+	---For UnlockTypes.EVENT pass the event id as well: RegisterUnlockHandler(UnlockTypes.EVENT, handler, "some_trap")
+	---@param unlockType APUnlockType
+	---@param handler fun(unlock: APUnlockDef, teamIDs: integer[])
+	---@param eventID string?
+	local function registerUnlockHandler(unlockType, handler, eventID)
+		if unlockType == UnlockTypes.EVENT then
+			if not eventID then error("[AP] EVENT handlers need an event id", 2) end
+			unlockHandlers[unlockType] = unlockHandlers[unlockType] or {}
+			unlockHandlers[unlockType][eventID] = handler
+		else
+			unlockHandlers[unlockType] = handler
+		end
+	end
+
+	---@param unlockKey string An APUnlock enum key, e.g. "ARM_PAWN"
+	local function receiveUnlock(unlockKey)
+		local unlock = unlocksByKey[unlockKey]
+		if not unlock then
+			Spring.Echo("[AP] Unknown unlock: " .. unlockKey)
+			return
+		end
+		local handler = unlockHandlers[unlock.type]
+		if unlock.type == UnlockTypes.EVENT then
+			handler = handler and handler[unlock.event]
+		end
+		if not handler then
+			Spring.Echo("[AP] No handler for unlock " .. unlockKey .. " (" .. unlock.type .. (unlock.event and (":" .. unlock.event) or "") .. ")")
+			return
+		end
+		handler(unlock, humanTeams())
+	end
+
+	registerUnlockHandler(UnlockTypes.UNIT_UNLOCK, function(unlock)
+		for _, unitName in ipairs(unlock.units or {}) do
+			local ud = UnitDefNames[unitName]
+			if ud then
+				unlocked[ud.id] = true
+			else
+				Spring.Echo("[AP] Unlock '" .. unlock.name .. "': unknown unit " .. unitName)
+			end
+		end
+		refreshAllHumanUnits()
+	end)
+
+	registerUnlockHandler(UnlockTypes.RESOURCE, function(unlock, teamIDs)
+		for _, teamID in ipairs(teamIDs) do
+			if unlock.metal  then Spring.AddTeamResource(teamID, "metal",  unlock.metal)  end
+			if unlock.energy then Spring.AddTeamResource(teamID, "energy", unlock.energy) end
+		end
+	end)
+
 	function gadget:Initialize()
 		Spring.Echo("[AP] Gadget Loading...")
 
@@ -79,6 +148,12 @@ if gadgetHandler:IsSyncedCode() then
 			end
 		end
         Spring.Echo("[AP] Gadget Loaded!")
+        
+        GG.Archipelago = { 
+            SendCheck = sendCheck,
+            IsHumanTeam = isHumanTeam,
+            RegisterUnlockHandler = registerUnlockHandler,
+        }
 
 	end
 
@@ -99,25 +174,10 @@ if gadgetHandler:IsSyncedCode() then
 		return true
 	end
 
-	-- Messages from the widget, e.g. "ap_unlock:armpw"
+	-- Messages from the widget, e.g. "ap_unlock:ARM_PAWN" (enum keys from unlocks.lua)
 	function gadget:RecvLuaMsg(msg, playerID)
-		local unitName = msg:match("^ap_unlock:(.+)$")
-		if not unitName then return end
-		local ud = UnitDefNames[unitName]
-		if ud then
-			unlocked[ud.id] = true
-			refreshAllHumanUnits()
-		else
-			Spring.Echo("[AP] Unknown unit name: " .. unitName)
-		end
-	end
-
-	-- Example milestone location: first factory built by a human
-	function gadget:UnitFinished(unitID, unitDefID, teamID)
-		local ud = UnitDefs[unitDefID]
-		if isHumanTeam(teamID) and ud.isFactory then
-			sendCheck("Build First Factory")
-		end
+		local unlockKey = msg:match("^ap_unlock:(.+)$")
+		if unlockKey then receiveUnlock(unlockKey) end
 	end
 
 	-- Scenario victory location

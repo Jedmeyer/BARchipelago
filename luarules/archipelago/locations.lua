@@ -1,5 +1,6 @@
+---@enum APLocation
 -- Yes these aren't all "locations", but we're calling them that.
-return {
+local Locations = {
     -- "First" objectives
 
     -- First T1 Factories
@@ -41,19 +42,16 @@ return {
     FIRST_COR_HOV_UNIT = "Build First Cortex Hover",
     FIRST_ARM_SEA_AIR_UNIT = "Build First Armada Seaplane Unit",
     FIRST_COR_SEA_AIR_UNIT = "Build First Cortex Seaplane Unit",
-    FIRST_ARM_AMPH_UNIT = "Build First Armada Amphibious Unit",
-    FIRST_COR_AMPH_UNIT = "Build First Cortex Amphibious Unit",
-    FIRST_ARM_UNDW_UNIT = "Build First Armada Underwater Unit",
-    FIRST_COR_UNDW_UNIT = "Build First Cortex Underwater Unit",
 
-    FIRST_ARM_T2_BOT_UNIT = "Build First Armada Bot",
-    FIRST_COR_T2_BOT_UNIT = "Build First Cortex Bot",
-    FIRST_ARM_T2_VEH_UNIT = "Build First Armada Vehicle",
-    FIRST_COR_T2_VEH_UNIT = "Build First Cortex Vehicle",
-    FIRST_ARM_T2_AIR_UNIT = "Build First Armada Airplane",
-    FIRST_COR_T2_AIR_UNIT = "Build First Cortex Airplane",
-    FIRST_ARM_T2_SEA_UNIT = "Build First Armada Ship",
-    FIRST_COR_T2_SEA_UNIT = "Build First Cortex Ship",
+
+    FIRST_ARM_T2_BOT_UNIT = "Build First Armada T2 Bot",
+    FIRST_COR_T2_BOT_UNIT = "Build First Cortex T2 Bot",
+    FIRST_ARM_T2_VEH_UNIT = "Build First Armada T2 Vehicle",
+    FIRST_COR_T2_VEH_UNIT = "Build First Cortex T2 Vehicle",
+    FIRST_ARM_T2_AIR_UNIT = "Build First Armada T2 Airplane",
+    FIRST_COR_T2_AIR_UNIT = "Build First Cortex T2 Airplane",
+    FIRST_ARM_T2_SEA_UNIT = "Build First Armada T2 Ship",
+    FIRST_COR_T2_SEA_UNIT = "Build First Cortex T2 Ship",
 
 
     FIRST_ARM_T3_UNIT = "Build First Armada T3 Unit",
@@ -74,13 +72,6 @@ return {
     FIRST_COR_T2_DEFENSE = "Build First Cortex T2 Defense Building",
     
 
-    -- First Hybrid
-    FIRST_ARM_T1_AA = "Build First Armada T1 Anti-Air Unit/Building",
-    FIRST_COR_T1_AA = "Build First Cortex T1 Anti-Air Unit/Building",
-    FIRST_ARM_T2_AA = "Build First Armada T2 Anti-Air Unit/Building",
-    FIRST_COR_T2_AA = "Build First Cortex T2 Anti-Air Unit/Building",
-
-
     -- "Combat" Objectives
     KILL_COR_MEX = "Destroy an enemy Cortex Metal Extractor",
     KILL_ARM_MEX = "Destroy an enemy Armada Metal Extractor",
@@ -89,6 +80,9 @@ return {
     KILL_ARM_UNIT = "Destroy an enemy Armada Unit",
     KILL_COR_UNIT = "Destroy an enemy Cortex Unit",
     KILL_LEG_UNIT = "Destroy an enemy Legion Unit",
+    KILL_ARM_FACTORY = "Destroy an enemy Armada Factory",
+    KILL_COR_FACTORY = "Destroy an enemy Cortex Factory",
+    KILL_LEG_FACTORY = "Destroy an enemy Legion Factory",
 
     KILL_ARM_COM = "Destroy an enemy Armada Commander",
     KILL_COR_COM = "Destroy an enemy Cortex Commander",
@@ -96,11 +90,15 @@ return {
 
     -- "Match" Objectives
     MATCH_SUPREME_8V8_WIN = "Win a match on Supreme, with a total of 16 Commanders",
-    MATCH_HYDRA_4FFA_ZOMBIES_WIN = "Be the last man standing on Akuma of AT LEAST 4 player FFA of Scavanger Zombies",
-    MATCH_SALMIAKKI_8V8_WIN = "Win a match on Supreme, with a total of 16 Commanders",    
+    MATCH_HYDRA_4FFA_ZOMBIES_WIN = "Be the last Commander standing on Akuma of AT LEAST 4 player FFA of Scavanger Zombies",
+    MATCH_SALMIAKKI_8V8_WIN = "Win a match on Salmiakki, with a total of 16 Commanders",    
     MATCH_MEDDITERRANEAN_16FFA_WIN = "Win a match on Medditerranean, with a total of 16 Commanders",
-    MATCH_ARM_WIN  = "Win a match as Armada",
-    MATCH_COR_WIN  = "Win a match as Cortex",
+    MATCH_ARM_WIN  = "Win a match starting as Armada",
+    MATCH_COR_WIN  = "Win a match starting as Cortex",
+
+    -- "Map" Objectives
+    SUPREME_FLAG = "Build a Flagship on Supreme",
+    SUPREME_MARAS = "Build Marauders on Supreme",
 
     -- "Meta" Objectives
     META_COM_BOMB = "Destroy an enemy Eco building using the self-destruct ability of a Commander",
@@ -109,14 +107,148 @@ return {
     META_GEO_BOMB = "Destroy an enemy Geothermal building using a bomber wing",
     META_FAT_FRONT = "Destroy enemy T1 units using an Armada Fatboy",
     META_GAUNT_FRONT = "Kill an enemy T1 unit with a Gauntlet in the first 5 minutes of a game",
-    META_LT_DROP = "Move a Laser Tower using a AIR transport",
+    META_LT_DROP = "Move a Laser Tower using a Air transport",
     META_STUN_NAVY = "Stun an enemy Ship using an EMP Unit",
     META_MAP_MEX_CONTROL = "Control >=65% of the Metal Extractors on a map",
     META_RECLAIM_WRECK = "Reclaim a wreck",
     META_DEFCON_1 = "Detonate a Nuclear Missile on the Map",
     META_AN_REMINDER = "Shoot down a nuclear missile using an Anti-Nuke",
-    META_MAX_GREED = "Build 8... 16... a lot... of Advanced Fusion Reactors"
+    META_MAX_GREED = "Build 8... 16... a lot... of Advanced Fusion Reactors",
 
+    -- Pack "use" checks: build any unit from the pack. Key is USE_<unlock key>.
+    USE_COR_HOV_UNIT_PACK_1 = "Build a unit from Cortex Hover Unit Pack 1",
+    USE_COR_HOV_UNIT_PACK_2 = "Build a unit from Cortex Hover Unit Pack 2",
 
+    USE_ARM_HOV_UNIT_PACK_1 = "Build a unit from Armada Hover Unit Pack 1",
+
+    USE_ARM_BOT_UNIT_PACK_1 = "Build a unit from Armada Bot Unit Pack 1",
+    USE_ARM_BOT_UNIT_PACK_2 = "Build a unit from Armada Bot Unit Pack 2",
+    USE_ARM_BOT_UNIT_PACK_3 = "Build a unit from Armada Bot Unit Pack 3",
+    USE_ARM_BOT_UNIT_PACK_4 = "Build a unit from Armada Bot Unit Pack 4",
+
+    USE_ARM_T2_BOT_UNIT_PACK_1 = "Build a unit from Armada T2 Bot Unit Pack 1",
+    USE_ARM_T2_BOT_UNIT_PACK_2 = "Build a unit from Armada T2 Bot Unit Pack 2",
+    USE_ARM_T2_BOT_UNIT_PACK_3 = "Build a unit from Armada T2 Bot Unit Pack 3",
+    USE_ARM_T2_BOT_UNIT_PACK_4 = "Build a unit from Armada T2 Bot Unit Pack 4",
+    USE_ARM_T2_BOT_UNIT_PACK_5 = "Build a unit from Armada T2 Bot Unit Pack 5",
+
+    USE_COR_BOT_UNIT_PACK_1 = "Build a unit from Cortex Bot Unit Pack 1",
+    USE_COR_BOT_UNIT_PACK_2 = "Build a unit from Cortex Bot Unit Pack 2",
+    USE_COR_BOT_UNIT_PACK_3 = "Build a unit from Cortex Bot Unit Pack 3",
+    USE_COR_BOT_UNIT_PACK_4 = "Build a unit from Cortex Bot Unit Pack 4",
+
+    USE_COR_T2_BOT_UNIT_PACK_1 = "Build a unit from Cortex T2 Bot Unit Pack 1",
+    USE_COR_T2_BOT_UNIT_PACK_2 = "Build a unit from Cortex T2 Bot Unit Pack 2",
+    USE_COR_T2_BOT_UNIT_PACK_3 = "Build a unit from Cortex T2 Bot Unit Pack 3",
+    USE_COR_T2_BOT_UNIT_PACK_4 = "Build a unit from Cortex T2 Bot Unit Pack 4",
+    USE_COR_T2_BOT_UNIT_PACK_5 = "Build a unit from Cortex T2 Bot Unit Pack 5",
+
+    USE_ARM_VEH_UNIT_PACK_1 = "Build a unit from Armada Vehicle Unit Pack 1",
+    USE_ARM_VEH_UNIT_PACK_2 = "Build a unit from Armada Vehicle Unit Pack 2",
+    USE_ARM_VEH_UNIT_PACK_3 = "Build a unit from Armada Vehicle Unit Pack 3",
+    USE_ARM_VEH_UNIT_PACK_4 = "Build a unit from Armada Vehicle Unit Pack 4",
+
+    USE_ARM_T2_VEH_UNIT_PACK_1 = "Build a unit from Armada T2 Vehicle Unit Pack 1",
+    USE_ARM_T2_VEH_UNIT_PACK_2 = "Build a unit from Armada T2 Vehicle Unit Pack 2",
+    USE_ARM_T2_VEH_UNIT_PACK_3 = "Build a unit from Armada T2 Vehicle Unit Pack 3",
+    USE_ARM_T2_VEH_UNIT_PACK_4 = "Build a unit from Armada T2 Vehicle Unit Pack 4",
+
+    USE_COR_VEH_UNIT_PACK_1 = "Build a unit from Cortex Vehicle Unit Pack 1",
+    USE_COR_VEH_UNIT_PACK_2 = "Build a unit from Cortex Vehicle Unit Pack 2",
+    USE_COR_VEH_UNIT_PACK_3 = "Build a unit from Cortex Vehicle Unit Pack 3",
+    USE_COR_VEH_UNIT_PACK_4 = "Build a unit from Cortex Vehicle Unit Pack 4",
+    USE_COR_VEH_UNIT_PACK_5 = "Build a unit from Cortex Vehicle Unit Pack 5",
+
+    USE_COR_T2_VEH_UNIT_PACK_1 = "Build a unit from Cortex T2 Vehicle Unit Pack 1",
+    USE_COR_T2_VEH_UNIT_PACK_2 = "Build a unit from Cortex T2 Vehicle Unit Pack 2",
+    USE_COR_T2_VEH_UNIT_PACK_3 = "Build a unit from Cortex T2 Vehicle Unit Pack 3",
+    USE_COR_T2_VEH_UNIT_PACK_4 = "Build a unit from Cortex T2 Vehicle Unit Pack 4",
+
+    USE_COR_AIR_UNIT_PACK_1 = "Build a unit from Cortex Air Unit Pack 1",
+    USE_COR_AIR_UNIT_PACK_2 = "Build a unit from Cortex Air Unit Pack 2",
+    USE_COR_AIR_UNIT_PACK_3 = "Build a unit from Cortex Air Unit Pack 3",
+
+    USE_COR_T2_AIR_UNIT_PACK_1 = "Build a unit from Cortex T2 Air Unit Pack 1",
+    USE_COR_T2_AIR_UNIT_PACK_2 = "Build a unit from Cortex T2 Air Unit Pack 2",
+    USE_COR_T2_AIR_UNIT_PACK_3 = "Build a unit from Cortex T2 Air Unit Pack 3",
+
+    USE_ARM_AIR_UNIT_PACK_1 = "Build a unit from Armada Air Unit Pack 1",
+    USE_ARM_AIR_UNIT_PACK_2 = "Build a unit from Armada Air Unit Pack 2",
+    USE_ARM_AIR_UNIT_PACK_3 = "Build a unit from Armada Air Unit Pack 3",
+
+    USE_ARM_T2_AIR_UNIT_PACK_1 = "Build a unit from Armada T2 Air Unit Pack 1",
+    USE_ARM_T2_AIR_UNIT_PACK_2 = "Build a unit from Armada T2 Air Unit Pack 2",
+    USE_ARM_T2_AIR_UNIT_PACK_3 = "Build a unit from Armada T2 Air Unit Pack 3",
+
+    USE_ARM_NAV_UNIT_PACK_1 = "Build a unit from Armada Ship Unit Pack 1",
+    USE_ARM_NAV_UNIT_PACK_2 = "Build a unit from Armada Ship Unit Pack 2",
+    USE_ARM_NAV_UNIT_PACK_3 = "Build a unit from Armada Ship Unit Pack 3",
+
+    USE_ARM_T2_NAV_UNIT_PACK_1 = "Build a unit from Armada T2 Ship Unit Pack 1",
+    USE_ARM_T2_NAV_UNIT_PACK_2 = "Build a unit from Armada T2 Ship Unit Pack 2",
+    USE_ARM_T2_NAV_UNIT_PACK_3 = "Build a unit from Armada T2 Ship Unit Pack 3",
+    USE_ARM_T2_NAV_UNIT_PACK_4 = "Build a unit from Armada T2 Ship Unit Pack 4",
+
+    USE_COR_NAV_UNIT_PACK_1 = "Build a unit from Cortex Ship Unit Pack 1",
+    USE_COR_NAV_UNIT_PACK_2 = "Build a unit from Cortex Ship Unit Pack 2",
+    USE_COR_NAV_UNIT_PACK_3 = "Build a unit from Cortex Ship Unit Pack 3",
+
+    USE_COR_T2_NAV_UNIT_PACK_1 = "Build a unit from Cortex T2 Ship Unit Pack 1",
+    USE_COR_T2_NAV_UNIT_PACK_2 = "Build a unit from Cortex T2 Ship Unit Pack 2",
+    USE_COR_T2_NAV_UNIT_PACK_3 = "Build a unit from Cortex T2 Ship Unit Pack 3",
+    USE_COR_T2_NAV_UNIT_PACK_4 = "Build a unit from Cortex T2 Ship Unit Pack 4",
+
+    USE_ARM_SEA_AIR_UNIT_PACK_1 = "Build a unit from Armada Seaplane Unit Pack 1",
+    USE_ARM_SEA_AIR_UNIT_PACK_2 = "Build a unit from Armada Seaplane Unit Pack 2",
+    USE_ARM_SEA_AIR_UNIT_PACK_3 = "Build a unit from Armada Seaplane Unit Pack 3",
+
+    USE_COR_SEA_AIR_UNIT_PACK_1 = "Build a unit from Cortex Seaplane Unit Pack 1",
+    USE_COR_SEA_AIR_UNIT_PACK_2 = "Build a unit from Cortex Seaplane Unit Pack 2",
+    USE_COR_SEA_AIR_UNIT_PACK_3 = "Build a unit from Cortex Seaplane Unit Pack 3",
+
+    USE_COR_T3_UNIT_PACK_1 = "Build a unit from Cortex T3 Unit Pack 1",
+    USE_COR_T3_UNIT_PACK_2 = "Build a unit from Cortex T3 Unit Pack 2",
+    USE_COR_T3_UNIT_PACK_3 = "Build a unit from Cortex T3 Unit Pack 3",
+
+    USE_ARM_T3_UNIT_PACK_1 = "Build a unit from Armada T3 Unit Pack 1",
+    USE_ARM_T3_UNIT_PACK_2 = "Build a unit from Armada T3 Unit Pack 2",
+    USE_ARM_T3_UNIT_PACK_3 = "Build a unit from Armada T3 Unit Pack 3",
+
+    USE_ARM_DEFENSE_PACK_1 = "Build a unit from Armada Defense Pack 1",
+    USE_ARM_DEFENSE_PACK_2 = "Build a unit from Armada Defense Pack 2",
+
+    USE_ARM_T2_DEFENSE_PACK_1 = "Build a unit from Armada T2 Defense Pack 1",
+    USE_ARM_T2_DEFENSE_PACK_2 = "Build a unit from Armada T2 Defense Pack 2",
+
+    USE_COR_DEFENSE_PACK_1 = "Build a unit from Cortex Defense Pack 1",
+    USE_COR_DEFENSE_PACK_2 = "Build a unit from Cortex Defense Pack 2",
+
+    USE_COR_T2_DEFENSE_PACK_1 = "Build a unit from Cortex T2 Defense Pack 1",
+    USE_COR_T2_DEFENSE_PACK_2 = "Build a unit from Cortex T2 Defense Pack 2",
+
+    USE_ARM_T2_ULT_BUILDING_PACK = "Build a unit from Armada T2 Ultimate Buildings Pack",
+
+    USE_COR_T2_ULT_BULIDING_PACK = "Build a unit from Cortex T2 Ultimate Buildings Pack",
 
 }
+
+-- Location names are used as table keys by the goal gadgets, so two keys sharing
+-- a name would silently overwrite each other. Fail loudly instead.
+do
+	local seen = {}
+	for key, name in pairs(Locations) do
+		if seen[name] then
+			error("[AP] Duplicate location name '" .. name .. "' used by " .. seen[name] .. " and " .. key)
+		end
+		seen[name] = key
+	end
+end
+
+return setmetatable(Locations, {
+	__index = function(_, key)
+		error("[AP] Unknown location key: " .. tostring(key), 2)
+	end,
+	__newindex = function()
+		error("[AP] Locations table is read-only", 2)
+	end,
+})
