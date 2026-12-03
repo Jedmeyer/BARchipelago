@@ -1,9 +1,8 @@
 from BaseClasses import Item, ItemClassification
 
+from .constants import GAME_NAME
 from .data import UNLOCKS
 from .rules import PROGRESSION_UNLOCKS
-
-GAME_NAME = "Beyond All Reason"
 
 
 class BARItem(Item):

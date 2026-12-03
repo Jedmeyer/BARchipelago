@@ -1,11 +1,33 @@
+from typing import ClassVar
+
+import settings
 from BaseClasses import ItemClassification, LocationProgressType, Region, Tutorial
 from worlds.AutoWorld import WebWorld, World
+from worlds.LauncherComponents import Component, Type, components, launch_subprocess
 
+from .constants import GAME_NAME, VICTORY_ITEM, VICTORY_LOCATION
 from .data import LOCATIONS, UNLOCKS
-from .items import FILLER_KEYS, GAME_NAME, ITEM_NAME_TO_ID, ITEM_NAME_TO_KEY, BARItem, classification_for
-from .locations import LOCATION_NAME_TO_ID, VICTORY_ITEM, VICTORY_LOCATION, BARLocation
+from .items import FILLER_KEYS, ITEM_NAME_TO_ID, ITEM_NAME_TO_KEY, BARItem, classification_for
+from .locations import LOCATION_NAME_TO_ID, BARLocation
 from .options import BAROptions
 from .rules import EXCLUDED_LOCATIONS, LOCATION_RULES
+
+
+def launch_client(*args: str) -> None:
+    from .client import launch
+
+    launch_subprocess(launch, name="BARClient", args=args)
+
+
+components.append(Component("Beyond All Reason Client", func=launch_client, component_type=Type.CLIENT))
+
+
+class BARSettings(settings.Group):
+    class DataPath(settings.UserFolderPath):
+        """Beyond All Reason's data folder: the one containing infolog.txt.
+        The client reads checks from infolog.txt and writes unlocks to archipelago/ in here."""
+
+    data_path: DataPath = DataPath(r"%LOCALAPPDATA%\Programs\Beyond-All-Reason\data")
 
 
 class BARWebWorld(WebWorld):
@@ -31,6 +53,8 @@ class BARWorld(World):
 
     game = GAME_NAME
     web = BARWebWorld()
+    settings: ClassVar[BARSettings]
+    settings_key = "beyond_all_reason_options"
     options_dataclass = BAROptions
     options: BAROptions
     topology_present = False
