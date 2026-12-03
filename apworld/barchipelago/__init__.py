@@ -23,9 +23,12 @@ components.append(Component("Beyond All Reason Client", func=launch_client, comp
 
 
 class BARSettings(settings.Group):
-    class DataPath(settings.UserFolderPath):
+    # A plain string, not settings.UserFolderPath: that type resolves relative paths
+    # against the Archipelago folder and may prompt when the folder is missing.
+    class DataPath(str):
         """Beyond All Reason's data folder: the one containing infolog.txt.
-        The client reads checks from infolog.txt and writes unlocks to archipelago/ in here."""
+        The client reads checks from infolog.txt and writes unlocks to archipelago/ in here.
+        Environment variables like %LOCALAPPDATA% are expanded."""
 
     data_path: DataPath = DataPath(r"%LOCALAPPDATA%\Programs\Beyond-All-Reason\data")
 

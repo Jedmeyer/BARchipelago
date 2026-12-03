@@ -17,7 +17,15 @@ from pathlib import Path
 from CommonClient import ClientCommandProcessor, CommonContext, get_base_parser, gui_enabled, logger, server_loop
 from NetUtils import ClientStatus
 
-from .bridge import INFOLOG_NAME, LOCATION_NAME_TO_ID, UNLOCKS_FILE, InfologTail, unlock_keys_for, write_unlocks
+from .bridge import (
+    INFOLOG_NAME,
+    LOCATION_NAME_TO_ID,
+    UNLOCKS_FILE,
+    InfologTail,
+    ensure_unlocks_file,
+    unlock_keys_for,
+    write_unlocks,
+)
 from .constants import GAME_NAME, VICTORY_LOCATION
 
 POLL_SECONDS = 0.5
@@ -28,10 +36,21 @@ class BARCommandProcessor(ClientCommandProcessor):
 
     def _cmd_bar(self) -> bool:
         """Show where the client reads checks from and writes unlocks to."""
-        self.output(f"Infolog: {self.ctx.data_dir / INFOLOG_NAME}")
-        self.output(f"Unlocks file: {self.ctx.data_dir / UNLOCKS_FILE}")
+        infolog = self.ctx.data_dir / INFOLOG_NAME
+        unlocks = self.ctx.data_dir / UNLOCKS_FILE
+        self.output(f"Data folder: {self.ctx.data_dir} ({'found' if self.ctx.data_dir.is_dir() else 'MISSING'})")
+        self.output(f"Infolog: {infolog} ({'found' if infolog.is_file() else 'MISSING'})")
+        self.output(f"Unlocks file: {unlocks} ({'found' if unlocks.is_file() else 'not written yet'})")
         self.output(f"Checks seen this session: {len(self.ctx.found_locations)}")
         return True
+
+    def _cmd_datadir(self, *path: str) -> bool:
+        """Set BAR's data folder (the one containing infolog.txt) for this session."""
+        if not path:
+            self.output("Usage: /datadir <BAR data folder>")
+            return False
+        self.ctx.set_data_dir(Path(os.path.expandvars(" ".join(path).strip('"'))))
+        return self._cmd_bar()
 
 
 class BARContext(CommonContext):
@@ -49,6 +68,15 @@ class BARContext(CommonContext):
         # the client doesn't wipe the unlocks of a match already in progress.
         self.unlocks_dirty = False
 
+    def set_data_dir(self, data_dir: Path) -> None:
+        self.data_dir = data_dir
+        self.infolog = InfologTail(data_dir / INFOLOG_NAME)
+        if not data_dir.is_dir():
+            logger.warning(f"{data_dir} doesn't exist; it should be the folder containing BAR's infolog.txt")
+        elif self.slot:
+            # Already connected: write what we have so the widget can pick it up
+            self.unlocks_dirty = True
+
     async def server_auth(self, password_requested: bool = False) -> None:
         if password_requested and not self.password:
             await super().server_auth(password_requested)
@@ -57,6 +85,9 @@ class BARContext(CommonContext):
 
     def on_package(self, cmd: str, args: dict) -> None:
         if cmd == "Connected":
+            # The server only sends ReceivedItems once there's something to send, so
+            # make sure the widget has a file to read on a fresh seed too.
+            ensure_unlocks_file(self.data_dir)
             asyncio.create_task(self.send_found_checks())
             if self.goal_sent:
                 asyncio.create_task(self.send_goal())
@@ -146,7 +177,10 @@ def launch(*launch_args: str) -> None:
         ctx = BARContext(args.connect, args.password, data_dir)
         logger.info(f"Watching {data_dir / INFOLOG_NAME}")
         if not data_dir.is_dir():
-            logger.warning(f"{data_dir} doesn't exist; set the BAR data folder with --data-dir or in host.yaml")
+            logger.warning(
+                f"{data_dir} doesn't exist. Find the folder containing BAR's infolog.txt and run "
+                "/datadir <folder>, or set beyond_all_reason_options: data_path in host.yaml"
+            )
         ctx.server_task = asyncio.create_task(server_loop(ctx), name="ServerLoop")
         watcher = asyncio.create_task(game_watcher(ctx), name="GameWatcher")
         if gui_enabled:

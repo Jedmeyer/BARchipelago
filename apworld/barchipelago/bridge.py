@@ -97,6 +97,13 @@ def unlock_keys_for(item_ids: list[int]) -> tuple[list[str], list[int]]:
     return keys, unknown
 
 
+def ensure_unlocks_file(data_dir: Path) -> None:
+    """Create an empty unlocks file if there isn't one yet; never touches an existing one."""
+    path = Path(data_dir) / UNLOCKS_FILE
+    if not path.exists():
+        write_unlocks(data_dir, [])
+
+
 def write_unlocks(data_dir: Path, keys: list[str]) -> bool:
     """Replace the unlocks file in one step so the widget never reads half a file.
 
