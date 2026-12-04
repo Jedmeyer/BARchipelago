@@ -204,17 +204,8 @@ if gadgetHandler:IsSyncedCode() then
 		if unlockKey then receiveUnlock(unlockKey) end
 	end
 
-	-- Scenario victory location
-	function gadget:GameOver(winningAllyTeams)
-		for _, allyTeamID in ipairs(winningAllyTeams) do
-			for _, teamID in ipairs(Spring.GetTeamList(allyTeamID)) do
-				if isHumanTeam(teamID) then
-					sendCheck("Scenario Victory")
-					return
-				end
-			end
-		end
-	end
+	-- No victory check here: the goal is the set of map wins in ap_goals_match.lua,
+	-- tracked by the client across matches.
 
 --------------------------------------------------------------------------------
 -- UNSYNCED: forwards synced events to LuaUI (the widget)

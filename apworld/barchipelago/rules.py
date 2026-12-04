@@ -131,7 +131,7 @@ FACTION_UNLOCK = {"ARM": None, "COR": "COR_FACTION"}
 KILL_LOCATIONS = [f"KILL_{faction}_{kind}" for faction in ("ARM", "COR") for kind in ("UNIT", "MEX", "ECO", "FACTORY", "COM")]
 
 # Map wins need a big lobby on a specific map. They're in logic from the start, but
-# excluded so only filler lands there and nobody is forced into a 16-player game.
+# excluded so only filler lands there. They're also part of the goal (constants.py).
 # MATCH_HYDRA_4FFA_ZOMBIES_WIN is left out until the mod can detect the zombies setup.
 MAP_WIN_LOCATIONS = ["MATCH_SUPREME_8V8_WIN", "MATCH_SALMIAKKI_8V8_WIN", "MATCH_MEDDITERRANEAN_16FFA_WIN"]
 
@@ -147,7 +147,8 @@ def build_rules() -> dict[str, Rule]:
                 rule = Has(gate) if isinstance(rule, Free) else Has(gate) & rule
             rules[key] = rule
 
-    for key in KILL_LOCATIONS + MAP_WIN_LOCATIONS:
+    # 1v3: the commander alone can win it (against AIs, say), so it needs nothing
+    for key in KILL_LOCATIONS + MAP_WIN_LOCATIONS + ["MATCH_1V3_WIN"]:
         rules[key] = Free()
 
     unknown = set(rules) - set(LOCATIONS)

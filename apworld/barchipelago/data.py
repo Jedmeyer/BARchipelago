@@ -95,6 +95,7 @@ LOCATIONS: dict[str, LocationData] = {
     'MATCH_MEDDITERRANEAN_16FFA_WIN': LocationData('Win a match on Medditerranean, with a total of 16 Commanders', 12414771),
     'MATCH_ARM_WIN': LocationData('Win a match starting as Armada', 13167211),
     'MATCH_COR_WIN': LocationData('Win a match starting as Cortex', 12839508),
+    'MATCH_1V3_WIN': LocationData('Win a match alone against 3 enemy Commanders', 12527352),
     'SUPREME_FLAG': LocationData('Build a Flagship on Supreme', 12915338),
     'SUPREME_MARAS': LocationData('Build Marauders on Supreme', 12643724),
     'META_COM_BOMB': LocationData('Destroy an enemy Eco building using the self-destruct ability of a Commander', 12972449),

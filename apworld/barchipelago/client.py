@@ -31,10 +31,12 @@ from .bridge import (
     write_session,
     write_unlocks,
 )
-from .constants import GAME_NAME, VICTORY_LOCATION
+from .constants import GAME_NAME, GOAL_LOCATION_KEYS, VICTORY_LOCATION
+from .data import LOCATIONS
 
 POLL_SECONDS = 1.0
 HEARTBEAT_SECONDS = 2.0  # the widget treats the session as over after ~10s without one
+GOAL_LOCATION_IDS = frozenset(LOCATIONS[key].ap_id for key in GOAL_LOCATION_KEYS)
 
 
 class BARCommandProcessor(ClientCommandProcessor):
@@ -52,6 +54,11 @@ class BARCommandProcessor(ClientCommandProcessor):
         state = "active" if self.ctx.session_active else "inactive (not connected to a slot)"
         self.output(f"Session file: {self.ctx.data_dir / SESSION_FILE} ({state})")
         self.output(f"Checks seen this session: {len(self.ctx.found_locations)}")
+        done = GOAL_LOCATION_IDS & self.ctx.checked_locations
+        self.output(f"Goal: {len(done)}/{len(GOAL_LOCATION_IDS)} goal wins")
+        for key in GOAL_LOCATION_KEYS:
+            mark = "x" if LOCATIONS[key].ap_id in done else " "
+            self.output(f"  [{mark}] {LOCATIONS[key].name}")
         return True
 
     def _cmd_datadir(self, *path: str) -> bool:
@@ -79,7 +86,6 @@ class BARContext(CommonContext):
         self.data_dir = data_dir
         self.tails = check_sources(data_dir)
         self.found_locations: set[int] = set()
-        self.goal_sent = False
         # From RoomInfo. CommonContext.seed_name isn't filled in by the server on 0.6.x.
         self.room_seed: str | None = None
         # Only rewrite the unlocks file once we've heard from the server, so starting
@@ -116,8 +122,10 @@ class BARContext(CommonContext):
                 logger.info(f"Started a fresh unlocks file for seed {self.room_seed}")
             self.write_heartbeat()
             asyncio.create_task(self.send_found_checks())
-            if self.goal_sent:
-                asyncio.create_task(self.send_goal())
+            self.check_goal()
+        elif cmd == "RoomUpdate":
+            # CommonContext has already merged the newly checked locations
+            self.check_goal()
         elif cmd == "ReceivedItems":
             self.unlocks_dirty = True
             self.flush_unlocks()
@@ -142,9 +150,7 @@ class BARContext(CommonContext):
     def on_check_line(self, name: str) -> bool:
         """Handle one [AP_CHECK] name. Returns True if it's a check to send."""
         if name == VICTORY_LOCATION:
-            self.goal_sent = True
-            asyncio.create_task(self.send_goal())
-            return False
+            return False  # sent on any win by mod versions before 0.2; the goal is now GOAL_LOCATION_KEYS
         location_id = LOCATION_NAME_TO_ID.get(name)
         if location_id is None:
             logger.warning(f"Unknown check from the game: {name!r}")
@@ -161,6 +167,12 @@ class BARContext(CommonContext):
         to_send = (self.found_locations & self.server_locations) - self.checked_locations
         if to_send:
             await self.send_msgs([{"cmd": "LocationChecks", "locations": sorted(to_send)}])
+
+    def check_goal(self) -> None:
+        """Send the goal once the server has every goal location checked, from any match."""
+        if self.finished_game or not GOAL_LOCATION_IDS <= self.checked_locations:
+            return
+        asyncio.create_task(self.send_goal())
 
     async def send_goal(self) -> None:
         if not self.server or not self.slot or self.finished_game:
