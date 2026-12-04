@@ -70,13 +70,15 @@ class BARContext(CommonContext):
         self.infolog = InfologTail(data_dir / INFOLOG_NAME)
         self.found_locations: set[int] = set()
         self.goal_sent = False
+        # From RoomInfo. CommonContext.seed_name isn't filled in by the server on 0.6.x.
+        self.room_seed: str | None = None
         # Only rewrite the unlocks file once we've heard from the server, so starting
         # the client doesn't wipe the unlocks of a match already in progress.
         self.unlocks_dirty = False
 
     @property
     def session_active(self) -> bool:
-        return bool(self.server and self.slot and self.seed_name)
+        return bool(self.server and self.slot and self.room_seed)
 
     def set_data_dir(self, data_dir: Path) -> None:
         clear_session(self.data_dir)
@@ -95,11 +97,13 @@ class BARContext(CommonContext):
         await self.send_connect()
 
     def on_package(self, cmd: str, args: dict) -> None:
-        if cmd == "Connected":
+        if cmd == "RoomInfo":
+            self.room_seed = args.get("seed_name")
+        elif cmd == "Connected":
             # The server only sends ReceivedItems once there's something to send, so
             # a new seed's file has to be started here or the last seed's would stay.
-            if reset_unlocks_for_seed(self.data_dir, self.seed_name):
-                logger.info(f"Started a fresh unlocks file for seed {self.seed_name}")
+            if reset_unlocks_for_seed(self.data_dir, self.room_seed):
+                logger.info(f"Started a fresh unlocks file for seed {self.room_seed}")
             self.write_heartbeat()
             asyncio.create_task(self.send_found_checks())
             if self.goal_sent:
@@ -112,12 +116,12 @@ class BARContext(CommonContext):
         keys, unknown = unlock_keys_for([item.item for item in self.items_received])
         for item_id in unknown:
             logger.warning(f"Received item {item_id} that this client doesn't know; is the apworld up to date?")
-        if write_unlocks(self.data_dir, self.seed_name, keys):
+        if write_unlocks(self.data_dir, self.room_seed, keys):
             self.unlocks_dirty = False
 
     def write_heartbeat(self) -> None:
         if self.session_active:
-            write_session(self.data_dir, self.seed_name, self.auth or self.username or "")
+            write_session(self.data_dir, self.room_seed, self.auth or self.username or "")
         else:
             clear_session(self.data_dir)
 
