@@ -20,15 +20,19 @@ from NetUtils import ClientStatus
 from .bridge import (
     INFOLOG_NAME,
     LOCATION_NAME_TO_ID,
+    SESSION_FILE,
     UNLOCKS_FILE,
     InfologTail,
-    ensure_unlocks_file,
+    clear_session,
+    reset_unlocks_for_seed,
     unlock_keys_for,
+    write_session,
     write_unlocks,
 )
 from .constants import GAME_NAME, VICTORY_LOCATION
 
 POLL_SECONDS = 0.5
+HEARTBEAT_SECONDS = 2.0  # the widget treats the session as over after ~10s without one
 
 
 class BARCommandProcessor(ClientCommandProcessor):
@@ -41,6 +45,8 @@ class BARCommandProcessor(ClientCommandProcessor):
         self.output(f"Data folder: {self.ctx.data_dir} ({'found' if self.ctx.data_dir.is_dir() else 'MISSING'})")
         self.output(f"Infolog: {infolog} ({'found' if infolog.is_file() else 'MISSING'})")
         self.output(f"Unlocks file: {unlocks} ({'found' if unlocks.is_file() else 'not written yet'})")
+        state = "active" if self.ctx.session_active else "inactive (not connected to a slot)"
+        self.output(f"Session file: {self.ctx.data_dir / SESSION_FILE} ({state})")
         self.output(f"Checks seen this session: {len(self.ctx.found_locations)}")
         return True
 
@@ -68,7 +74,12 @@ class BARContext(CommonContext):
         # the client doesn't wipe the unlocks of a match already in progress.
         self.unlocks_dirty = False
 
+    @property
+    def session_active(self) -> bool:
+        return bool(self.server and self.slot and self.seed_name)
+
     def set_data_dir(self, data_dir: Path) -> None:
+        clear_session(self.data_dir)
         self.data_dir = data_dir
         self.infolog = InfologTail(data_dir / INFOLOG_NAME)
         if not data_dir.is_dir():
@@ -86,8 +97,10 @@ class BARContext(CommonContext):
     def on_package(self, cmd: str, args: dict) -> None:
         if cmd == "Connected":
             # The server only sends ReceivedItems once there's something to send, so
-            # make sure the widget has a file to read on a fresh seed too.
-            ensure_unlocks_file(self.data_dir)
+            # a new seed's file has to be started here or the last seed's would stay.
+            if reset_unlocks_for_seed(self.data_dir, self.seed_name):
+                logger.info(f"Started a fresh unlocks file for seed {self.seed_name}")
+            self.write_heartbeat()
             asyncio.create_task(self.send_found_checks())
             if self.goal_sent:
                 asyncio.create_task(self.send_goal())
@@ -99,8 +112,18 @@ class BARContext(CommonContext):
         keys, unknown = unlock_keys_for([item.item for item in self.items_received])
         for item_id in unknown:
             logger.warning(f"Received item {item_id} that this client doesn't know; is the apworld up to date?")
-        if write_unlocks(self.data_dir, keys):
+        if write_unlocks(self.data_dir, self.seed_name, keys):
             self.unlocks_dirty = False
+
+    def write_heartbeat(self) -> None:
+        if self.session_active:
+            write_session(self.data_dir, self.seed_name, self.auth or self.username or "")
+        else:
+            clear_session(self.data_dir)
+
+    async def disconnect(self, allow_autoreconnect: bool = False) -> None:
+        clear_session(self.data_dir)
+        await super().disconnect(allow_autoreconnect)
 
     def on_check_line(self, name: str) -> bool:
         """Handle one [AP_CHECK] name. Returns True if it's a check to send."""
@@ -144,7 +167,12 @@ class BARContext(CommonContext):
 
 
 async def game_watcher(ctx: BARContext) -> None:
+    since_heartbeat = HEARTBEAT_SECONDS
     while not ctx.exit_event.is_set():
+        since_heartbeat += POLL_SECONDS
+        if since_heartbeat >= HEARTBEAT_SECONDS:
+            since_heartbeat = 0.0
+            ctx.write_heartbeat()
         new_checks = False
         for name in ctx.infolog.poll():
             new_checks |= ctx.on_check_line(name)
@@ -186,8 +214,11 @@ def launch(*launch_args: str) -> None:
         if gui_enabled:
             ctx.run_gui()
         ctx.run_cli()
-        await ctx.exit_event.wait()
-        watcher.cancel()
+        try:
+            await ctx.exit_event.wait()
+        finally:
+            watcher.cancel()
+            clear_session(ctx.data_dir)
         ctx.server_address = None
         await ctx.shutdown()
 

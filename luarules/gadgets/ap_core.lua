@@ -49,32 +49,49 @@ if gadgetHandler:IsSyncedCode() then
 		SendToUnsynced("ap_check", locationName)
 	end
 
-	-- Grey out locked build buttons on a builder/factory
-	local function refreshBuildButtons(unitID, unitDefID)
-		local ud = UnitDefs[unitDefID]
-		if not ud or not ud.buildOptions then return end
-		for _, optionDefID in ipairs(ud.buildOptions) do
-			local idx = Spring.FindUnitCmdDesc(unitID, -optionDefID)
-			if idx then
-				Spring.EditUnitCmdDesc(unitID, idx, { disabled = isLocked(optionDefID) })
-			end
-		end
-	end
-
-	local function refreshAllHumanUnits()
-		for _, unitID in ipairs(Spring.GetAllUnits()) do
-			if isHumanTeam(Spring.GetUnitTeam(unitID)) then
-				refreshBuildButtons(unitID, Spring.GetUnitDefID(unitID))
-			end
-		end
-	end
-
 	local function humanTeams()
 		local teams = {}
 		for _, teamID in ipairs(Spring.GetTeamList()) do
 			if isHumanTeam(teamID) then teams[#teams + 1] = teamID end
 		end
 		return teams
+	end
+
+	-- Locked units are shown greyed out ("disabled") in BAR's build menus through BAR's
+	-- Build Blocking API (luarules/gadgets/api_build_blocking.lua), which also rejects
+	-- build orders for them. Marking the command descriptions disabled would hide them.
+	local BLOCK_REASON  = "archipelago"
+	local blocksApplied = false
+
+	local function buildBlocking()
+		local api = GG.BuildBlocking
+		if api and api.AddBlockedUnit and api.RemoveBlockedUnit then return api end
+	end
+
+	local function applyInitialBlocks()
+		local api = buildBlocking()
+		if blocksApplied or not api then return end
+		blocksApplied = true
+
+		local buildable = {}
+		for _, ud in pairs(UnitDefs) do
+			for _, optionDefID in ipairs(ud.buildOptions or {}) do buildable[optionDefID] = true end
+		end
+		local teams = humanTeams()
+		local count = 0
+		for unitDefID in pairs(buildable) do
+			if isLocked(unitDefID) then
+				count = count + 1
+				for _, teamID in ipairs(teams) do api.AddBlockedUnit(unitDefID, teamID, BLOCK_REASON) end
+			end
+		end
+		Spring.Echo("[AP] Greyed out " .. count .. " locked unit types")
+	end
+
+	local function unblock(unitDefID)
+		local api = buildBlocking()
+		if not (blocksApplied and api) then return end  -- not applied yet: isLocked covers it then
+		for _, teamID in ipairs(humanTeams()) do api.RemoveBlockedUnit(unitDefID, teamID, BLOCK_REASON) end
 	end
 
 	---Register what happens when an unlock of `unlockType` is received.
@@ -114,12 +131,14 @@ if gadgetHandler:IsSyncedCode() then
 		for _, unitName in ipairs(unlock.units or {}) do
 			local ud = UnitDefNames[unitName]
 			if ud then
-				unlocked[ud.id] = true
+				if isLocked(ud.id) then
+					unlocked[ud.id] = true
+					unblock(ud.id)
+				end
 			else
 				Spring.Echo("[AP] Unlock '" .. unlock.name .. "': unknown unit " .. unitName)
 			end
 		end
-		refreshAllHumanUnits()
 	end)
 
 	registerUnlockHandler(UnlockTypes.RESOURCE, function(unlock, teamIDs)
@@ -149,6 +168,9 @@ if gadgetHandler:IsSyncedCode() then
 		end
         Spring.Echo("[AP] Gadget Loaded!")
         
+        gadgetHandler:RegisterAllowCommand(CMD.BUILD)
+        applyInitialBlocks()  -- or on the first frame, if the Build Blocking API isn't up yet
+
         GG.Archipelago = { 
             SendCheck = sendCheck,
             IsHumanTeam = isHumanTeam,
@@ -157,16 +179,18 @@ if gadgetHandler:IsSyncedCode() then
 
 	end
 
-	function gadget:UnitCreated(unitID, unitDefID, teamID)
-		if isHumanTeam(teamID) then
-			refreshBuildButtons(unitID, unitDefID) 
-			-- can optimize, runs on every unit now. Should be every 
+	function gadget:GameFrame()
+		if not blocksApplied then
+			applyInitialBlocks()
+			if not blocksApplied then
+				blocksApplied = true  -- old BAR without the API: AllowCommand below still enforces
+				Spring.Echo("[AP] BAR's Build Blocking API not found; locked units won't be greyed out")
+			end
 		end
 	end
 
+	-- Backup enforcement in case the Build Blocking API is missing.
 	-- Build orders are negative command IDs: cmdID == -unitDefID
-	-- NOTE: BAR's gadget handler may require registering which commands reach
-	-- AllowCommand; check how existing BAR gadgets do it if this never fires.
 	function gadget:AllowCommand(unitID, unitDefID, teamID, cmdID, cmdParams, cmdOptions)
 		if cmdID < 0 and isHumanTeam(teamID) and isLocked(-cmdID) then
 			return false
