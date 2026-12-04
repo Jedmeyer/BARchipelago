@@ -2,7 +2,8 @@
 received unlocks for the relay widget. No Archipelago imports, so it can be tested alone.
 
 Protocol (must match luaui/widgets/archipelago_relay.lua):
-  * Checks: the mod echoes "[AP_CHECK] <location name>" to <data dir>/infolog.txt.
+  * Checks: the widget writes "[AP_CHECK] <location name>" to <data dir>/archipelago/checks.txt
+    (rewritten each match, flushed per line) and echoes it to <data dir>/infolog.txt.
   * Unlocks: <data dir>/archipelago/received_unlocks.txt starts with "seed=<seed name>",
     then holds every unlock received so far as APUnlock enum keys, one per line, in
     the order received. The widget forwards lines it hasn't sent yet this match.
@@ -24,6 +25,7 @@ from .data import LOCATIONS, UNLOCKS
 INFOLOG_NAME = "infolog.txt"
 UNLOCKS_FILE = Path("archipelago") / "received_unlocks.txt"
 SESSION_FILE = Path("archipelago") / "session.txt"
+CHECKS_FILE = Path("archipelago") / "checks.txt"
 
 CHECK_RE = re.compile(r"\[AP_CHECK\] (.+?)\s*$")
 HEAD_BYTES = 256  # compared between polls to notice BAR starting a fresh infolog

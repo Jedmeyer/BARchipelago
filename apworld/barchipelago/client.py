@@ -1,6 +1,7 @@
 """Archipelago client for Beyond All Reason.
 
-Runs next to the game. It tails BAR's infolog.txt for "[AP_CHECK] ..." lines and sends
+Runs next to the game. It tails archipelago/checks.txt (written and flushed by the relay
+widget) and BAR's infolog.txt (buffered, so slower) for "[AP_CHECK] ..." lines and sends
 those checks to the server, and writes every received unlock to the file the relay
 widget polls (see bridge.py for the file formats).
 
@@ -18,6 +19,7 @@ from CommonClient import ClientCommandProcessor, CommonContext, get_base_parser,
 from NetUtils import ClientStatus
 
 from .bridge import (
+    CHECKS_FILE,
     INFOLOG_NAME,
     LOCATION_NAME_TO_ID,
     SESSION_FILE,
@@ -31,7 +33,7 @@ from .bridge import (
 )
 from .constants import GAME_NAME, VICTORY_LOCATION
 
-POLL_SECONDS = 0.5
+POLL_SECONDS = 1.0
 HEARTBEAT_SECONDS = 2.0  # the widget treats the session as over after ~10s without one
 
 
@@ -43,6 +45,8 @@ class BARCommandProcessor(ClientCommandProcessor):
         infolog = self.ctx.data_dir / INFOLOG_NAME
         unlocks = self.ctx.data_dir / UNLOCKS_FILE
         self.output(f"Data folder: {self.ctx.data_dir} ({'found' if self.ctx.data_dir.is_dir() else 'MISSING'})")
+        checks = self.ctx.data_dir / CHECKS_FILE
+        self.output(f"Checks file: {checks} ({'found' if checks.is_file() else 'not written yet; start a match'})")
         self.output(f"Infolog: {infolog} ({'found' if infolog.is_file() else 'MISSING'})")
         self.output(f"Unlocks file: {unlocks} ({'found' if unlocks.is_file() else 'not written yet'})")
         state = "active" if self.ctx.session_active else "inactive (not connected to a slot)"
@@ -59,6 +63,12 @@ class BARCommandProcessor(ClientCommandProcessor):
         return self._cmd_bar()
 
 
+def check_sources(data_dir: Path) -> list[InfologTail]:
+    # The widget's own file arrives right away; infolog.txt is a fallback for when the
+    # widget can't write files. A check seen in both is only sent once.
+    return [InfologTail(data_dir / CHECKS_FILE), InfologTail(data_dir / INFOLOG_NAME)]
+
+
 class BARContext(CommonContext):
     game = GAME_NAME
     items_handling = 0b111  # receive every item, including our own and starting items
@@ -67,7 +77,7 @@ class BARContext(CommonContext):
     def __init__(self, server_address: str | None, password: str | None, data_dir: Path):
         super().__init__(server_address, password)
         self.data_dir = data_dir
-        self.infolog = InfologTail(data_dir / INFOLOG_NAME)
+        self.tails = check_sources(data_dir)
         self.found_locations: set[int] = set()
         self.goal_sent = False
         # From RoomInfo. CommonContext.seed_name isn't filled in by the server on 0.6.x.
@@ -83,7 +93,7 @@ class BARContext(CommonContext):
     def set_data_dir(self, data_dir: Path) -> None:
         clear_session(self.data_dir)
         self.data_dir = data_dir
-        self.infolog = InfologTail(data_dir / INFOLOG_NAME)
+        self.tails = check_sources(data_dir)
         if not data_dir.is_dir():
             logger.warning(f"{data_dir} doesn't exist; it should be the folder containing BAR's infolog.txt")
         elif self.slot:
@@ -178,8 +188,9 @@ async def game_watcher(ctx: BARContext) -> None:
             since_heartbeat = 0.0
             ctx.write_heartbeat()
         new_checks = False
-        for name in ctx.infolog.poll():
-            new_checks |= ctx.on_check_line(name)
+        for tail in ctx.tails:
+            for name in tail.poll():
+                new_checks |= ctx.on_check_line(name)
         if new_checks:
             await ctx.send_found_checks()
         if ctx.unlocks_dirty:
