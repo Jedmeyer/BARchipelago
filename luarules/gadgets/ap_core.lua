@@ -141,10 +141,111 @@ if gadgetHandler:IsSyncedCode() then
 		end
 	end)
 
+	-- Head start buildings: a RESOURCE unlock with `spawn = "mstor"` spawns the team's
+	-- faction version of that unit (armmstor, cormstor, legmstor) by its commander. A
+	-- storage is then filled: its capacity plus any metal/energy the unlock lists.
+	-- `max` caps how many one team gets per match; copies past it are skipped.
+	local SPAWN_WAIT_FRAMES = 30 * 10  -- no commander by then: use the start position
+	local pendingSpawns = {}  -- { teamID =, unlock =, waited = }
+	local pendingFill   = {}  -- { teamID =, metal =, energy = }, applied the frame after spawning
+	local spawnCounts   = {}  -- [teamID][unlock name] = head starts used this match
+
+	local function findCommander(teamID)
+		for _, unitID in ipairs(Spring.GetTeamUnits(teamID) or {}) do
+			local ud = UnitDefs[Spring.GetUnitDefID(unitID)]
+			if ud and ud.customParams and ud.customParams.iscommander then return unitID, ud end
+		end
+	end
+
+	-- First open build spot on rings spreading out from (x, z), so repeated head starts
+	-- line up around the commander instead of stacking.
+	local BUILD_SQUARE_OPEN = 3  -- TestBuildOrder: nothing in the way, not even features
+	local function findBuildSpot(unitDefID, x, z)
+		for radius = 96, 1200, 48 do
+			local steps = math.max(8, math.floor(radius / 24))
+			for i = 0, steps - 1 do
+				local angle = (i / steps) * 2 * math.pi
+				local bx, by, bz = Spring.Pos2BuildPos(unitDefID, x + radius * math.cos(angle), 0, z + radius * math.sin(angle))
+				if Spring.TestBuildOrder(unitDefID, bx, by, bz, 0) >= BUILD_SQUARE_OPEN then
+					return bx, by, bz
+				end
+			end
+		end
+	end
+
+	local function grantResources(teamID, metal, energy)
+		if metal  and metal  > 0 then Spring.AddTeamResource(teamID, "metal",  metal)  end
+		if energy and energy > 0 then Spring.AddTeamResource(teamID, "energy", energy) end
+	end
+
+	-- Returns false to retry next frame (commander not spawned yet)
+	local function spawnHeadStart(job)
+		local commanderID, commanderDef = findCommander(job.teamID)
+		local x, z
+		if commanderID then
+			x, _, z = Spring.GetUnitPosition(commanderID)
+		elseif job.waited >= SPAWN_WAIT_FRAMES then
+			x, _, z = Spring.GetTeamStartPosition(job.teamID)
+		else
+			job.waited = job.waited + 1
+			return false
+		end
+
+		local unlock = job.unlock
+		local faction = commanderDef and commanderDef.name:sub(1, 3) or "arm"
+		local unitDef
+		if type(unlock.spawn) == "table" then  -- { arm = "armrectr", cor = "cornecro", ... }
+			unitDef = UnitDefNames[unlock.spawn[faction] or ""] or UnitDefNames[unlock.spawn.arm or ""]
+		else                                   -- suffix: "mstor" -> armmstor / cormstor / legmstor
+			unitDef = UnitDefNames[faction .. unlock.spawn] or UnitDefNames["arm" .. unlock.spawn]
+		end
+		local bx, by, bz
+		if unitDef and x then bx, by, bz = findBuildSpot(unitDef.id, x, z) end
+		if not bx then
+			Spring.Echo("[AP] " .. unlock.name .. ": no room to place it; granting its resources only")
+			grantResources(job.teamID, unlock.metal, unlock.energy)
+			return true
+		end
+
+		Spring.CreateUnit(unitDef.id, bx, by, bz, 0, job.teamID)
+		-- Next frame, once a new storage counts toward the team's capacity
+		pendingFill[#pendingFill + 1] = {
+			teamID = job.teamID,
+			metal  = (unitDef.metalStorage  or 0) + (unlock.metal  or 0),
+			energy = (unitDef.energyStorage or 0) + (unlock.energy or 0),
+		}
+		return true
+	end
+
+	local function updateHeadStarts()
+		if #pendingFill > 0 then
+			local fills = pendingFill
+			pendingFill = {}
+			for _, fill in ipairs(fills) do grantResources(fill.teamID, fill.metal, fill.energy) end
+		end
+		if #pendingSpawns > 0 then
+			local waiting = {}
+			for _, job in ipairs(pendingSpawns) do
+				if not spawnHeadStart(job) then waiting[#waiting + 1] = job end
+			end
+			pendingSpawns = waiting
+		end
+	end
+
 	registerUnlockHandler(UnlockTypes.RESOURCE, function(unlock, teamIDs)
 		for _, teamID in ipairs(teamIDs) do
-			if unlock.metal  then Spring.AddTeamResource(teamID, "metal",  unlock.metal)  end
-			if unlock.energy then Spring.AddTeamResource(teamID, "energy", unlock.energy) end
+			if unlock.spawn then
+				spawnCounts[teamID] = spawnCounts[teamID] or {}
+				local used = (spawnCounts[teamID][unlock.name] or 0) + 1
+				spawnCounts[teamID][unlock.name] = used
+				if not unlock.max or used <= unlock.max then
+					pendingSpawns[#pendingSpawns + 1] = { teamID = teamID, unlock = unlock, waited = 0 }
+				elseif used == unlock.max + 1 then
+					Spring.Echo("[AP] " .. unlock.name .. ": " .. unlock.max .. " per match reached; skipping the rest")
+				end
+			else
+				grantResources(teamID, unlock.metal, unlock.energy)
+			end
 		end
 	end)
 
@@ -180,6 +281,7 @@ if gadgetHandler:IsSyncedCode() then
 	end
 
 	function gadget:GameFrame()
+		updateHeadStarts()
 		if not blocksApplied then
 			applyInitialBlocks()
 			if not blocksApplied then

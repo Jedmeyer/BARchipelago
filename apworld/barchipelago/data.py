@@ -310,7 +310,8 @@ UNLOCKS: dict[str, UnlockData] = {
     'ARM_T2_ULT_BUILDING_PACK': UnlockData('Armada T2 Ultimate Buildings Pack', 13144479, 'UNIT_UNLOCK', units=('armbrtha', 'armvulc', 'armsilo')),
     'COR_T2_ULT_BULIDING_PACK': UnlockData('Cortex T2 Ultimate Buildings Pack', 12379834, 'UNIT_UNLOCK', units=('corbuzz', 'corint', 'corsilo')),
     'AMEX': UnlockData('Advanced Metal Extractors', 12229713, 'UNIT_UNLOCK', units=('cormoho', 'armmoho')),
-    'METAL_HEADSTART': UnlockData('Metal Headstart', 12802204, 'RESOURCE', metal=500),
-    'ENERGY_HEADSTART': UnlockData('Energy Headstart', 12337935, 'RESOURCE', energy=2000),
-    'REZBOT_HEADSTART': UnlockData('Rezbot Headstart', 12269219, 'EVENT'),
+    'METAL_HEADSTART': UnlockData('Metal Headstart', 12802204, 'RESOURCE'),
+    'CON_TURRET_HEADSTART': UnlockData('Construction Turret Headstart', 12614354, 'RESOURCE'),
+    'ENERGY_HEADSTART': UnlockData('Energy Headstart', 12337935, 'RESOURCE'),
+    'REZBOT_HEADSTART': UnlockData('Rezbot Headstart', 12269219, 'RESOURCE'),
 }

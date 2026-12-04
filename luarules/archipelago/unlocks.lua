@@ -6,6 +6,9 @@ local UnlockTypes = VFS.Include("luarules/archipelago/unlock_types.lua")
 ---@field units string[]?    UNIT_UNLOCK: unit def names made buildable
 ---@field metal number?      RESOURCE: metal granted
 ---@field energy number?     RESOURCE: energy granted
+---@field spawn string|table<string,string>?  RESOURCE: unit spawned by the commander, matching its faction (storages get filled).
+---                          A suffix ("mstor" -> armmstor/cormstor/legmstor) or a table by faction prefix ({ arm = "armrectr", ... })
+---@field max number?        RESOURCE with spawn: at most this many per team per match
 ---@field event string?      EVENT: id passed to the registered event handler
 
 ---@enum APUnlock
@@ -182,9 +185,12 @@ local Unlocks = {
 	AMEX = { name = "Advanced Metal Extractors", type = UnlockTypes.UNIT_UNLOCK, units = { "cormoho", "armmoho"}},
 	-- Headstarts
 	
-	METAL_HEADSTART  = { name = "Metal Headstart",  type = UnlockTypes.RESOURCE, metal = 500 },
-	ENERGY_HEADSTART = { name = "Energy Headstart", type = UnlockTypes.RESOURCE, energy = 2000 },
-	REZBOT_HEADSTART = { name = "Rezbot Headstart", type = UnlockTypes.EVENT}
+	-- spawn = "mstor": spawns <faction>mstor by the commander and fills it (see ap_core.lua)
+	METAL_HEADSTART  = { name = "Metal Headstart",  type = UnlockTypes.RESOURCE, spawn = "mstor", max = 10 },
+	CON_TURRET_HEADSTART = { name = "Construction Turret Headstart", type = UnlockTypes.RESOURCE, spawn = "nanotc", max = 10 },
+	ENERGY_HEADSTART = { name = "Energy Headstart", type = UnlockTypes.RESOURCE, spawn = "estor", max = 10 },
+	REZBOT_HEADSTART = { name = "Rezbot Headstart", type = UnlockTypes.RESOURCE, max = 10,
+		spawn = { arm = "armrectr", cor = "cornecro", leg = "legrezbot" } },
 	-- Custom events (see GG.Archipelago.RegisterUnlockHandler)
 	-- SOME_TRAP = { name = "Some Trap", type = UnlockTypes.EVENT, event = "some_trap" },
 
