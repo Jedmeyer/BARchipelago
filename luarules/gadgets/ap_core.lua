@@ -159,14 +159,17 @@ if gadgetHandler:IsSyncedCode() then
 
 	-- First open build spot on rings spreading out from (x, z), so repeated head starts
 	-- line up around the commander instead of stacking.
-	local BUILD_SQUARE_OPEN = 3  -- TestBuildOrder: nothing in the way, not even features
+	-- TestBuildOrder reports an open square as 2, the same as "a feature is in the way"
+	-- (it maps 3 down to 2 for old callers); only the feature case returns a feature id.
+	local BUILD_SQUARE_FREE = 2
 	local function findBuildSpot(unitDefID, x, z)
 		for radius = 96, 1200, 48 do
 			local steps = math.max(8, math.floor(radius / 24))
 			for i = 0, steps - 1 do
 				local angle = (i / steps) * 2 * math.pi
 				local bx, by, bz = Spring.Pos2BuildPos(unitDefID, x + radius * math.cos(angle), 0, z + radius * math.sin(angle))
-				if Spring.TestBuildOrder(unitDefID, bx, by, bz, 0) >= BUILD_SQUARE_OPEN then
+				local result, featureID = Spring.TestBuildOrder(unitDefID, bx, by, bz, 0)
+				if result >= BUILD_SQUARE_FREE and not featureID then
 					return bx, by, bz
 				end
 			end
