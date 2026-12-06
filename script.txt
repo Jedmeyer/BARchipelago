@@ -1,6 +1,6 @@
 [GAME]
 {
-	GameType=BARchipelago 0.2;
+	GameType=BARchipelago 0.3;
 	MapName=Shallow Straits v1.0.1;
 	IsHost=1;
 	HostIP=127.0.0.1;
