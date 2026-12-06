@@ -72,17 +72,17 @@ function gadget:GameOver(winningAllyTeams)
 
 	for _, allyTeamID in ipairs(winningAllyTeams) do
 		for _, teamID in ipairs(Spring.GetTeamList(allyTeamID)) do
-			if GG.Archipelago.IsHumanTeam(teamID) then
+			if GG.Archipelago.IsAPTeam(teamID) then
 				local factionWin = FACTION_WINS[startFaction[teamID] or ""]
-				if factionWin then GG.Archipelago.SendCheck(factionWin) end
+				if factionWin then GG.Archipelago.SendCheck(factionWin, teamID) end
 
 				if isOneVsThree(allyTeamID, commanders) then
-					GG.Archipelago.SendCheck(Locations.MATCH_1V3_WIN)
+					GG.Archipelago.SendCheck(Locations.MATCH_1V3_WIN, teamID)
 				end
 
 				for _, goal in ipairs(MAP_WINS) do
 					if mapWinMatches(goal, mapName, commanders, allyTeams) then
-						GG.Archipelago.SendCheck(goal.location)
+						GG.Archipelago.SendCheck(goal.location, teamID)
 					end
 				end
 			end

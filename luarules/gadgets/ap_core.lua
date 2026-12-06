@@ -1,10 +1,16 @@
 -- Archipelago bridge GADGET for Beyond All Reason
 -- Place in: <BAR .sdd folder>/luarules/gadgets/game_archipelago.lua
+--
+-- Multiplayer: every player runs their own Archipelago client and relay widget. Each
+-- team is tracked on its own: unlocks, build blocks, head starts and checks belong to
+-- the team of the player whose widget sent them. A team only counts as an Archipelago
+-- team once its widget says so ("ap_hello", or its first unlock); every other team,
+-- AIs and players without Archipelago included, keeps the full roster.
 
 function gadget:GetInfo()
 	return {
 		name    = "Archipelago Bridge",
-		desc    = "Restricts human builds to AP unlocks and reports location checks",
+		desc    = "Restricts Archipelago players' builds to their unlocks and reports their location checks",
 		author  = "Jedmeyer",
 		date    = "2026",
 		license = "MIT",
@@ -18,10 +24,11 @@ end
 --------------------------------------------------------------------------------
 if gadgetHandler:IsSyncedCode() then
 
-	local unlocked      = {}  -- [unitDefID] = true, filled by messages from the widget. Imported during Initialization.
-	local alwaysAllowed = {
-        }  -- commanders and anything you never want locked. Imported during initialization.
-	local checksSent    = {}  -- avoid sending the same check twice. Imported during initialization.
+	local apTeams       = {}  -- [teamID] = true once that team's widget has checked in
+	local unlocked      = {}  -- [teamID][unitDefID] = true, from that team's unlock messages
+	local alwaysAllowed = {}  -- [unitDefID] = true: commanders and always_allowed.lua. Filled in Initialize.
+	local checksSent    = {}  -- [teamID][locationName] = true, so each check goes out once per team
+	local buildable     = {}  -- [unitDefID] = true for anything some unit can build. Filled in Initialize.
 
 	local Unlocks        = VFS.Include("luarules/archipelago/unlocks.lua")
 	local UnlockTypes    = VFS.Include("luarules/archipelago/unlock_types.lua")
@@ -31,67 +38,77 @@ if gadgetHandler:IsSyncedCode() then
 	for key, unlock in pairs(Unlocks) do unlocksByKey[key] = unlock end
 	local unlockHandlers = {}  -- [APUnlockType] = function(unlock, teamIDs); [UnlockTypes.EVENT] is a table keyed by event id
 
-	-- Only restrict human players; AI opponents keep their full roster
-	local function isHumanTeam(teamID)
-		if teamID == Spring.GetGaiaTeamID() then return false end
-		local _, _, _, isAI = Spring.GetTeamInfo(teamID, false)
-		return not isAI
+	local function isAPTeam(teamID)
+		return apTeams[teamID] == true
 	end
 
-	local function isLocked(unitDefID)
-		return not unlocked[unitDefID] and not alwaysAllowed[unitDefID]
+	local function isLocked(teamID, unitDefID)
+		if alwaysAllowed[unitDefID] then return false end
+		local teamUnlocks = unlocked[teamID]
+		return not (teamUnlocks and teamUnlocks[unitDefID])
 	end
 
-    ---@param locationName APLocation
-	local function sendCheck(locationName)
-		if checksSent[locationName] then return end
-		checksSent[locationName] = true
-		SendToUnsynced("ap_check", locationName)
-	end
-
-	local function humanTeams()
-		local teams = {}
-		for _, teamID in ipairs(Spring.GetTeamList()) do
-			if isHumanTeam(teamID) then teams[#teams + 1] = teamID end
+	---@param locationName APLocation
+	---@param teamID integer The team that earned it; only that team's client sends it
+	local function sendCheck(locationName, teamID)
+		if teamID == nil then
+			Spring.Echo("[AP] SendCheck(" .. tostring(locationName) .. ") needs a teamID")
+			return
 		end
-		return teams
+		if not isAPTeam(teamID) then return end
+		checksSent[teamID] = checksSent[teamID] or {}
+		if checksSent[teamID][locationName] then return end
+		checksSent[teamID][locationName] = true
+		SendToUnsynced("ap_check", teamID, locationName)
 	end
 
 	-- Locked units are shown greyed out ("disabled") in BAR's build menus through BAR's
 	-- Build Blocking API (luarules/gadgets/api_build_blocking.lua), which also rejects
 	-- build orders for them. Marking the command descriptions disabled would hide them.
-	local BLOCK_REASON  = "archipelago"
-	local blocksApplied = false
+	-- Without the API, AllowCommand below still rejects them.
+	local BLOCK_REASON = "archipelago"
+	local warnedNoAPI  = false
 
 	local function buildBlocking()
 		local api = GG.BuildBlocking
 		if api and api.AddBlockedUnit and api.RemoveBlockedUnit then return api end
+		if not warnedNoAPI then
+			warnedNoAPI = true
+			Spring.Echo("[AP] BAR's Build Blocking API not found; locked units won't be greyed out")
+		end
 	end
 
-	local function applyInitialBlocks()
+	local function blockLockedUnits(teamID)
 		local api = buildBlocking()
-		if blocksApplied or not api then return end
-		blocksApplied = true
-
-		local buildable = {}
-		for _, ud in pairs(UnitDefs) do
-			for _, optionDefID in ipairs(ud.buildOptions or {}) do buildable[optionDefID] = true end
-		end
-		local teams = humanTeams()
+		if not api then return end
 		local count = 0
 		for unitDefID in pairs(buildable) do
-			if isLocked(unitDefID) then
+			if isLocked(teamID, unitDefID) then
 				count = count + 1
-				for _, teamID in ipairs(teams) do api.AddBlockedUnit(unitDefID, teamID, BLOCK_REASON) end
+				api.AddBlockedUnit(unitDefID, teamID, BLOCK_REASON)
 			end
 		end
-		Spring.Echo("[AP] Greyed out " .. count .. " locked unit types")
+		Spring.Echo("[AP] Team " .. teamID .. ": greyed out " .. count .. " locked unit types")
 	end
 
-	local function unblock(unitDefID)
+	local function unblock(teamID, unitDefID)
 		local api = buildBlocking()
-		if not (blocksApplied and api) then return end  -- not applied yet: isLocked covers it then
-		for _, teamID in ipairs(humanTeams()) do api.RemoveBlockedUnit(unitDefID, teamID, BLOCK_REASON) end
+		if api then api.RemoveBlockedUnit(unitDefID, teamID, BLOCK_REASON) end
+	end
+
+	-- Called when a team's widget first checks in
+	local function addAPTeam(teamID)
+		if apTeams[teamID] or teamID == Spring.GetGaiaTeamID() then return end
+		apTeams[teamID] = true
+		unlocked[teamID] = unlocked[teamID] or {}
+		blockLockedUnits(teamID)
+	end
+
+	-- The team a message came from, or nil for spectators
+	local function teamOfPlayer(playerID)
+		local _, _, spectator, teamID = Spring.GetPlayerInfo(playerID, false)
+		if spectator then return nil end
+		return teamID
 	end
 
 	---Register what happens when an unlock of `unlockType` is received.
@@ -110,7 +127,8 @@ if gadgetHandler:IsSyncedCode() then
 	end
 
 	---@param unlockKey string An APUnlock enum key, e.g. "ARM_PAWN"
-	local function receiveUnlock(unlockKey)
+	---@param teamID integer The team of the player whose client received it
+	local function receiveUnlock(unlockKey, teamID)
 		local unlock = unlocksByKey[unlockKey]
 		if not unlock then
 			Spring.Echo("[AP] Unknown unlock: " .. unlockKey)
@@ -124,16 +142,18 @@ if gadgetHandler:IsSyncedCode() then
 			Spring.Echo("[AP] No handler for unlock " .. unlockKey .. " (" .. unlock.type .. (unlock.event and (":" .. unlock.event) or "") .. ")")
 			return
 		end
-		handler(unlock, humanTeams())
+		handler(unlock, { teamID })
 	end
 
-	registerUnlockHandler(UnlockTypes.UNIT_UNLOCK, function(unlock)
+	registerUnlockHandler(UnlockTypes.UNIT_UNLOCK, function(unlock, teamIDs)
 		for _, unitName in ipairs(unlock.units or {}) do
 			local ud = UnitDefNames[unitName]
 			if ud then
-				if isLocked(ud.id) then
-					unlocked[ud.id] = true
-					unblock(ud.id)
+				for _, teamID in ipairs(teamIDs) do
+					if isLocked(teamID, ud.id) then
+						unlocked[teamID][ud.id] = true
+						unblock(teamID, ud.id)
+					end
 				end
 			else
 				Spring.Echo("[AP] Unlock '" .. unlock.name .. "': unknown unit " .. unitName)
@@ -244,7 +264,7 @@ if gadgetHandler:IsSyncedCode() then
 				if not unlock.max or used <= unlock.max then
 					pendingSpawns[#pendingSpawns + 1] = { teamID = teamID, unlock = unlock, waited = 0 }
 				elseif used == unlock.max + 1 then
-					Spring.Echo("[AP] " .. unlock.name .. ": " .. unlock.max .. " per match reached; skipping the rest")
+					Spring.Echo("[AP] " .. unlock.name .. ": " .. unlock.max .. " per match reached for team " .. teamID .. "; skipping the rest")
 				end
 			else
 				grantResources(teamID, unlock.metal, unlock.energy)
@@ -255,69 +275,75 @@ if gadgetHandler:IsSyncedCode() then
 	function gadget:Initialize()
 		Spring.Echo("[AP] Gadget Loading...")
 
-        local names = VFS.Include("luarules/archipelago/always_allowed.lua")
-        
-        for _, name in ipairs(names) do
-        	local ud = UnitDefNames[name]
-        	if ud then
-        		alwaysAllowed[ud.id] = true
-        	else
-        		Spring.Echo("[AP] always_allowed: unknown unit " .. name)
-        	end
-        end
+		local names = VFS.Include("luarules/archipelago/always_allowed.lua")
+		for _, name in ipairs(names) do
+			local ud = UnitDefNames[name]
+			if ud then
+				alwaysAllowed[ud.id] = true
+			else
+				Spring.Echo("[AP] always_allowed: unknown unit " .. name)
+			end
+		end
 		for unitDefID, ud in pairs(UnitDefs) do
 			if ud.customParams and ud.customParams.iscommander then
 				alwaysAllowed[unitDefID] = true
 			end
+			for _, optionDefID in ipairs(ud.buildOptions or {}) do buildable[optionDefID] = true end
 		end
-        Spring.Echo("[AP] Gadget Loaded!")
-        
-        gadgetHandler:RegisterAllowCommand(CMD.BUILD)
-        applyInitialBlocks()  -- or on the first frame, if the Build Blocking API isn't up yet
+		Spring.Echo("[AP] Gadget Loaded!")
 
-        GG.Archipelago = { 
-            SendCheck = sendCheck,
-            IsHumanTeam = isHumanTeam,
-            RegisterUnlockHandler = registerUnlockHandler,
-        }
+		gadgetHandler:RegisterAllowCommand(CMD.BUILD)
 
+		GG.Archipelago = {
+			SendCheck = sendCheck,
+			IsAPTeam = isAPTeam,
+			RegisterUnlockHandler = registerUnlockHandler,
+		}
 	end
 
 	function gadget:GameFrame()
 		updateHeadStarts()
-		if not blocksApplied then
-			applyInitialBlocks()
-			if not blocksApplied then
-				blocksApplied = true  -- old BAR without the API: AllowCommand below still enforces
-				Spring.Echo("[AP] BAR's Build Blocking API not found; locked units won't be greyed out")
-			end
-		end
 	end
 
 	-- Backup enforcement in case the Build Blocking API is missing.
 	-- Build orders are negative command IDs: cmdID == -unitDefID
 	function gadget:AllowCommand(unitID, unitDefID, teamID, cmdID, cmdParams, cmdOptions)
-		if cmdID < 0 and isHumanTeam(teamID) and isLocked(-cmdID) then
+		if cmdID < 0 and isAPTeam(teamID) and isLocked(teamID, -cmdID) then
 			return false
 		end
 		return true
 	end
 
-	-- Messages from the widget, e.g. "ap_unlock:ARM_PAWN" (enum keys from unlocks.lua)
+	-- Messages from a player's widget: "ap_hello" (this player uses Archipelago) and
+	-- "ap_unlock:ARM_PAWN" (enum keys from unlocks.lua). Both apply to the sender's team.
 	function gadget:RecvLuaMsg(msg, playerID)
+		if msg:sub(1, 3) ~= "ap_" then return end
+		local teamID = teamOfPlayer(playerID)
+		if not teamID then return end
+
+		if msg == "ap_hello" then
+			addAPTeam(teamID)
+			return
+		end
 		local unlockKey = msg:match("^ap_unlock:(.+)$")
-		if unlockKey then receiveUnlock(unlockKey) end
+		if unlockKey then
+			addAPTeam(teamID)
+			receiveUnlock(unlockKey, teamID)
+		end
 	end
 
 	-- No victory check here: the goal is the set of map wins in ap_goals_match.lua,
 	-- tracked by the client across matches.
 
 --------------------------------------------------------------------------------
--- UNSYNCED: forwards synced events to LuaUI (the widget)
+-- UNSYNCED: forwards this player's checks to LuaUI (the widget)
 --------------------------------------------------------------------------------
 else
 
-	local function onCheck(_, locationName)
+	-- Every machine runs the synced code, so every check reaches every machine. Only
+	-- the player on that team passes it on, so it goes to their own Archipelago slot.
+	local function onCheck(_, teamID, locationName)
+		if Spring.GetSpectatingState() or teamID ~= Spring.GetMyTeamID() then return end
 		if Script.LuaUI("APLocationCheck") then
 			Script.LuaUI.APLocationCheck(locationName)
 		end

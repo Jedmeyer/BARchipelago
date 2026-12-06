@@ -11,6 +11,10 @@
 --     so far: a "seed=<seed>" line, then APUnlock enum keys, one per line, in the order
 --     received. This widget forwards each key it hasn't sent yet this match, but only
 --     while the session is active and its seed matches the file's.
+--   * Multiplayer: everything applies to this player's team only. Once this machine has
+--     Archipelago files, the widget sends "ap_hello" so the gadget locks this team down;
+--     players without them keep the full roster. The gadget only passes this widget the
+--     checks this player's team earned.
 
 function widget:GetInfo()
 	return {
@@ -33,6 +37,7 @@ local STALE_SECONDS = 10.0  -- client heartbeats every 2s
 local TEXT_FROM_TOP = 110   -- status line position, in pixels below the top of the screen
 
 local sentCount     = 0    -- unlock keys already forwarded this match
+local helloSent     = false  -- told the gadget this team plays with Archipelago
 local sentSeed             -- seed those keys came from
 local sinceLastPoll = POLL_SECONDS
 local readMethod           -- which reader worked, logged once
@@ -190,6 +195,12 @@ function widget:Update(dt)
 	updateSession(elapsed)
 	-- Wait for the match to start so the gadget is ready and teams exist
 	if Spring.GetGameFrame() > 0 then
+		-- An unlocks file (kept between runs) or a live session means this player uses
+		-- Archipelago, even while the client is closed: their units stay locked.
+		if not helloSent and (session.active or readFile(UNLOCKS_FILE)) then
+			Spring.SendLuaRulesMsg("ap_hello")
+			helloSent = true
+		end
 		forwardNewUnlocks()
 	end
 end

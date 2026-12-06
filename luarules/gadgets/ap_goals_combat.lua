@@ -81,9 +81,9 @@ end
 function gadget:UnitDestroyed(unitID, unitDefID, unitTeam, attackerID, attackerDefID, attackerTeam)
 	local list = checksByDefID[unitDefID]
 	if not list or not attackerTeam or attackerTeam == unitTeam then return end
-	if not GG.Archipelago.IsHumanTeam(attackerTeam) then return end
+	if not GG.Archipelago.IsAPTeam(attackerTeam) then return end
 	if Spring.AreTeamsAllied(unitTeam, attackerTeam) then return end
 	for _, location in ipairs(list) do
-		GG.Archipelago.SendCheck(location)
+		GG.Archipelago.SendCheck(location, attackerTeam)
 	end
 end

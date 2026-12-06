@@ -231,7 +231,7 @@ local EXTRA_UNIT_GOALS = {
 	},
 }
 
-local checksSent    = {}  -- Avoid sending the same check twice. Just prevents bombarding the core plugin during match.
+local checksSent    = {}  -- [teamID][location] = true. Avoids sending the same check twice; just prevents bombarding the core plugin during a match.
 
 local checksByDefID = {}
 
@@ -309,18 +309,19 @@ end
 
 if gadgetHandler:IsSyncedCode() then 
 
-    local function sendCheckWithStopGap(locationName)
-        if not checksSent[locationName] then
-            GG.Archipelago.SendCheck(locationName)
-            checksSent[locationName] = true
+    local function sendCheckWithStopGap(locationName, teamID)
+        checksSent[teamID] = checksSent[teamID] or {}
+        if not checksSent[teamID][locationName] then
+            GG.Archipelago.SendCheck(locationName, teamID)
+            checksSent[teamID][locationName] = true
         end
     end
 
     function gadget:UnitFinished(unitID, unitDefID, teamID)
         local list = checksByDefID[unitDefID]
-	    if not list or not GG.Archipelago.IsHumanTeam(teamID) then return end
+	    if not list or not GG.Archipelago.IsAPTeam(teamID) then return end
 	    for _, location in ipairs(list) do
-		    sendCheckWithStopGap(location) -- Will add team id eventually
+		    sendCheckWithStopGap(location, teamID)
 	    end
     end
 
