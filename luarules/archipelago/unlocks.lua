@@ -183,6 +183,18 @@ local Unlocks = {
 	COR_T2_ULT_BULIDING_PACK = { name = "Cortex T2 Ultimate Buildings Pack", type = UnlockTypes.UNIT_UNLOCK, units = {"corbuzz", "corint", "corsilo"}},
 
 	AMEX = { name = "Advanced Metal Extractors", type = UnlockTypes.UNIT_UNLOCK, units = { "cormoho", "armmoho", "coruwmme", "armuwmme"}},
+
+	-- Eco: both factions in each, like AMEX
+	STORAGE_T1 = { name = "Storage 1", type = UnlockTypes.UNIT_UNLOCK, units = {
+		"armmstor", "armestor", "armuwms", "armuwes",           -- Metal / Energy Storage, naval versions
+		"cormstor", "corestor", "coruwms", "coruwes" }},
+	STORAGE_T2 = { name = "Storage 2", type = UnlockTypes.UNIT_UNLOCK, units = {
+		"armuwadvms", "armuwadves",                             -- Hardened Metal / Energy Storage
+		"coruwadvms", "coruwadves" }},
+	ECO_T2 = { name = "Eco T2", type = UnlockTypes.UNIT_UNLOCK, units = {
+		"armfus", "armdf", "armckfus", "armuwfus",              -- Fusion, Decoy, Cloakable, Naval Fusion
+		"corfus", "coruwfus" }},
+	ECO_T3 = { name = "Eco T3", type = UnlockTypes.UNIT_UNLOCK, units = { "armafus", "corafus" }},  -- Advanced Fusion Reactor
 	-- Headstarts
 	
 	-- spawn = "mstor": spawns <faction>mstor by the commander and fills it (see ap_core.lua)

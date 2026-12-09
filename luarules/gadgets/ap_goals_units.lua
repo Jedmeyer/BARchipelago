@@ -187,6 +187,8 @@ local EXTRA_UNIT_GOALS = {
 	
 	[Locations.FIRST_ARM_AFUS] = { "armafus" },
 	[Locations.FIRST_COR_AFUS] = { "corafus" },
+	[Locations.FIRST_ARM_FUS] = { "armfus", "armckfus", "armuwfus" },  -- not the Decoy, which makes no energy
+	[Locations.FIRST_COR_FUS] = { "corfus", "coruwfus" },
 
 	[Locations.FIRST_ARM_T2_DEFENSE] = { 
 		"armpb",      -- Pit Bull (Pop-up Gauss Cannon)
