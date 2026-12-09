@@ -182,7 +182,7 @@ local Unlocks = {
 	ARM_T2_ULT_BUILDING_PACK = { name = "Armada T2 Ultimate Buildings Pack", type = UnlockTypes.UNIT_UNLOCK, units = {"armbrtha", "armvulc", "armsilo"}},
 	COR_T2_ULT_BULIDING_PACK = { name = "Cortex T2 Ultimate Buildings Pack", type = UnlockTypes.UNIT_UNLOCK, units = {"corbuzz", "corint", "corsilo"}},
 
-	AMEX = { name = "Advanced Metal Extractors", type = UnlockTypes.UNIT_UNLOCK, units = { "cormoho", "armmoho"}},
+	AMEX = { name = "Advanced Metal Extractors", type = UnlockTypes.UNIT_UNLOCK, units = { "cormoho", "armmoho", "coruwmme", "armuwmme"}},
 	-- Headstarts
 	
 	-- spawn = "mstor": spawns <faction>mstor by the commander and fills it (see ap_core.lua)
