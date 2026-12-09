@@ -1,6 +1,7 @@
 """Archipelago client for Beyond All Reason.
 
-Runs next to the game. It tails BAR's infolog.txt for "[AP_CHECK] ..." lines and sends
+Runs next to the game. It tails archipelago/checks.txt (written and flushed by the relay
+widget) and BAR's infolog.txt (buffered, so slower) for "[AP_CHECK] ..." lines and sends
 those checks to the server, and writes every received unlock to the file the relay
 widget polls (see bridge.py for the file formats).
 
@@ -18,17 +19,24 @@ from CommonClient import ClientCommandProcessor, CommonContext, get_base_parser,
 from NetUtils import ClientStatus
 
 from .bridge import (
+    CHECKS_FILE,
     INFOLOG_NAME,
     LOCATION_NAME_TO_ID,
+    SESSION_FILE,
     UNLOCKS_FILE,
     InfologTail,
-    ensure_unlocks_file,
+    clear_session,
+    reset_unlocks_for_seed,
     unlock_keys_for,
+    write_session,
     write_unlocks,
 )
-from .constants import GAME_NAME, VICTORY_LOCATION
+from .constants import GAME_NAME, GOAL_LOCATION_KEYS, VICTORY_LOCATION
+from .data import LOCATIONS
 
-POLL_SECONDS = 0.5
+POLL_SECONDS = 1.0
+HEARTBEAT_SECONDS = 2.0  # the widget treats the session as over after ~10s without one
+GOAL_LOCATION_IDS = frozenset(LOCATIONS[key].ap_id for key in GOAL_LOCATION_KEYS)
 
 
 class BARCommandProcessor(ClientCommandProcessor):
@@ -39,9 +47,18 @@ class BARCommandProcessor(ClientCommandProcessor):
         infolog = self.ctx.data_dir / INFOLOG_NAME
         unlocks = self.ctx.data_dir / UNLOCKS_FILE
         self.output(f"Data folder: {self.ctx.data_dir} ({'found' if self.ctx.data_dir.is_dir() else 'MISSING'})")
+        checks = self.ctx.data_dir / CHECKS_FILE
+        self.output(f"Checks file: {checks} ({'found' if checks.is_file() else 'not written yet; start a match'})")
         self.output(f"Infolog: {infolog} ({'found' if infolog.is_file() else 'MISSING'})")
         self.output(f"Unlocks file: {unlocks} ({'found' if unlocks.is_file() else 'not written yet'})")
+        state = "active" if self.ctx.session_active else "inactive (not connected to a slot)"
+        self.output(f"Session file: {self.ctx.data_dir / SESSION_FILE} ({state})")
         self.output(f"Checks seen this session: {len(self.ctx.found_locations)}")
+        done = GOAL_LOCATION_IDS & self.ctx.checked_locations
+        self.output(f"Goal: {len(done)}/{len(GOAL_LOCATION_IDS)} goal wins")
+        for key in GOAL_LOCATION_KEYS:
+            mark = "x" if LOCATIONS[key].ap_id in done else " "
+            self.output(f"  [{mark}] {LOCATIONS[key].name}")
         return True
 
     def _cmd_datadir(self, *path: str) -> bool:
@@ -53,6 +70,12 @@ class BARCommandProcessor(ClientCommandProcessor):
         return self._cmd_bar()
 
 
+def check_sources(data_dir: Path) -> list[InfologTail]:
+    # The widget's own file arrives right away; infolog.txt is a fallback for when the
+    # widget can't write files. A check seen in both is only sent once.
+    return [InfologTail(data_dir / CHECKS_FILE), InfologTail(data_dir / INFOLOG_NAME)]
+
+
 class BARContext(CommonContext):
     game = GAME_NAME
     items_handling = 0b111  # receive every item, including our own and starting items
@@ -61,16 +84,22 @@ class BARContext(CommonContext):
     def __init__(self, server_address: str | None, password: str | None, data_dir: Path):
         super().__init__(server_address, password)
         self.data_dir = data_dir
-        self.infolog = InfologTail(data_dir / INFOLOG_NAME)
+        self.tails = check_sources(data_dir)
         self.found_locations: set[int] = set()
-        self.goal_sent = False
+        # From RoomInfo. CommonContext.seed_name isn't filled in by the server on 0.6.x.
+        self.room_seed: str | None = None
         # Only rewrite the unlocks file once we've heard from the server, so starting
         # the client doesn't wipe the unlocks of a match already in progress.
         self.unlocks_dirty = False
 
+    @property
+    def session_active(self) -> bool:
+        return bool(self.server and self.slot and self.room_seed)
+
     def set_data_dir(self, data_dir: Path) -> None:
+        clear_session(self.data_dir)
         self.data_dir = data_dir
-        self.infolog = InfologTail(data_dir / INFOLOG_NAME)
+        self.tails = check_sources(data_dir)
         if not data_dir.is_dir():
             logger.warning(f"{data_dir} doesn't exist; it should be the folder containing BAR's infolog.txt")
         elif self.slot:
@@ -84,13 +113,19 @@ class BARContext(CommonContext):
         await self.send_connect()
 
     def on_package(self, cmd: str, args: dict) -> None:
-        if cmd == "Connected":
+        if cmd == "RoomInfo":
+            self.room_seed = args.get("seed_name")
+        elif cmd == "Connected":
             # The server only sends ReceivedItems once there's something to send, so
-            # make sure the widget has a file to read on a fresh seed too.
-            ensure_unlocks_file(self.data_dir)
+            # a new seed's file has to be started here or the last seed's would stay.
+            if reset_unlocks_for_seed(self.data_dir, self.room_seed):
+                logger.info(f"Started a fresh unlocks file for seed {self.room_seed}")
+            self.write_heartbeat()
             asyncio.create_task(self.send_found_checks())
-            if self.goal_sent:
-                asyncio.create_task(self.send_goal())
+            self.check_goal()
+        elif cmd == "RoomUpdate":
+            # CommonContext has already merged the newly checked locations
+            self.check_goal()
         elif cmd == "ReceivedItems":
             self.unlocks_dirty = True
             self.flush_unlocks()
@@ -99,15 +134,23 @@ class BARContext(CommonContext):
         keys, unknown = unlock_keys_for([item.item for item in self.items_received])
         for item_id in unknown:
             logger.warning(f"Received item {item_id} that this client doesn't know; is the apworld up to date?")
-        if write_unlocks(self.data_dir, keys):
+        if write_unlocks(self.data_dir, self.room_seed, keys):
             self.unlocks_dirty = False
+
+    def write_heartbeat(self) -> None:
+        if self.session_active:
+            write_session(self.data_dir, self.room_seed, self.auth or self.username or "")
+        else:
+            clear_session(self.data_dir)
+
+    async def disconnect(self, allow_autoreconnect: bool = False) -> None:
+        clear_session(self.data_dir)
+        await super().disconnect(allow_autoreconnect)
 
     def on_check_line(self, name: str) -> bool:
         """Handle one [AP_CHECK] name. Returns True if it's a check to send."""
         if name == VICTORY_LOCATION:
-            self.goal_sent = True
-            asyncio.create_task(self.send_goal())
-            return False
+            return False  # sent on any win by mod versions before 0.2; the goal is now GOAL_LOCATION_KEYS
         location_id = LOCATION_NAME_TO_ID.get(name)
         if location_id is None:
             logger.warning(f"Unknown check from the game: {name!r}")
@@ -124,6 +167,12 @@ class BARContext(CommonContext):
         to_send = (self.found_locations & self.server_locations) - self.checked_locations
         if to_send:
             await self.send_msgs([{"cmd": "LocationChecks", "locations": sorted(to_send)}])
+
+    def check_goal(self) -> None:
+        """Send the goal once the server has every goal location checked, from any match."""
+        if self.finished_game or not GOAL_LOCATION_IDS <= self.checked_locations:
+            return
+        asyncio.create_task(self.send_goal())
 
     async def send_goal(self) -> None:
         if not self.server or not self.slot or self.finished_game:
@@ -144,10 +193,16 @@ class BARContext(CommonContext):
 
 
 async def game_watcher(ctx: BARContext) -> None:
+    since_heartbeat = HEARTBEAT_SECONDS
     while not ctx.exit_event.is_set():
+        since_heartbeat += POLL_SECONDS
+        if since_heartbeat >= HEARTBEAT_SECONDS:
+            since_heartbeat = 0.0
+            ctx.write_heartbeat()
         new_checks = False
-        for name in ctx.infolog.poll():
-            new_checks |= ctx.on_check_line(name)
+        for tail in ctx.tails:
+            for name in tail.poll():
+                new_checks |= ctx.on_check_line(name)
         if new_checks:
             await ctx.send_found_checks()
         if ctx.unlocks_dirty:
@@ -186,8 +241,11 @@ def launch(*launch_args: str) -> None:
         if gui_enabled:
             ctx.run_gui()
         ctx.run_cli()
-        await ctx.exit_event.wait()
-        watcher.cancel()
+        try:
+            await ctx.exit_event.wait()
+        finally:
+            watcher.cancel()
+            clear_session(ctx.data_dir)
         ctx.server_address = None
         await ctx.shutdown()
 

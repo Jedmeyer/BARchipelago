@@ -95,6 +95,7 @@ local Locations = {
     MATCH_MEDDITERRANEAN_16FFA_WIN = "Win a match on Medditerranean, with a total of 16 Commanders",
     MATCH_ARM_WIN  = "Win a match starting as Armada",
     MATCH_COR_WIN  = "Win a match starting as Cortex",
+    MATCH_1V3_WIN  = "Win a match alone against 3 enemy Commanders",
 
     -- "Map" Objectives
     SUPREME_FLAG = "Build a Flagship on Supreme",

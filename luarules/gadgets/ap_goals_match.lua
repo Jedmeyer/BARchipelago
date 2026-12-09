@@ -39,6 +39,7 @@ function gadget:UnitCreated(unitID, unitDefID, teamID)
 	end
 end
 
+-- Teams (one commander each) and ally teams in the match, without Gaia
 local function countPlayers()
 	local gaiaTeam = Spring.GetGaiaTeamID()
 	local _, _, _, _, _, gaiaAllyTeam = Spring.GetTeamInfo(gaiaTeam, false)
@@ -50,6 +51,11 @@ local function countPlayers()
 		if allyTeamID ~= gaiaAllyTeam then allyTeams = allyTeams + 1 end
 	end
 	return teams, allyTeams
+end
+
+-- 1v3: the winning side is just you, against 3 commanders (one team of 3 or a 4-way FFA)
+local function isOneVsThree(winningAllyTeam, commanders)
+	return #Spring.GetTeamList(winningAllyTeam) == 1 and commanders == 4
 end
 
 local function mapWinMatches(goal, mapName, commanders, allyTeams)
@@ -66,13 +72,17 @@ function gadget:GameOver(winningAllyTeams)
 
 	for _, allyTeamID in ipairs(winningAllyTeams) do
 		for _, teamID in ipairs(Spring.GetTeamList(allyTeamID)) do
-			if GG.Archipelago.IsHumanTeam(teamID) then
+			if GG.Archipelago.IsAPTeam(teamID) then
 				local factionWin = FACTION_WINS[startFaction[teamID] or ""]
-				if factionWin then GG.Archipelago.SendCheck(factionWin) end
+				if factionWin then GG.Archipelago.SendCheck(factionWin, teamID) end
+
+				if isOneVsThree(allyTeamID, commanders) then
+					GG.Archipelago.SendCheck(Locations.MATCH_1V3_WIN, teamID)
+				end
 
 				for _, goal in ipairs(MAP_WINS) do
 					if mapWinMatches(goal, mapName, commanders, allyTeams) then
-						GG.Archipelago.SendCheck(goal.location)
+						GG.Archipelago.SendCheck(goal.location, teamID)
 					end
 				end
 			end

@@ -12,4 +12,11 @@ Cortex is an unlock: the "Cortex Faction" item gives Cortex the same starting se
 
 ## What is the goal?
 
-Win a match.
+Win each of these, in any order and across as many matches as you like:
+
+- Salmiakki, 8v8 (16 Commanders, two teams)
+- Mediterranean, 16-player free-for-all
+- Supreme, 8v8 (16 Commanders, two teams)
+- A 1v3 on any map: you alone against 3 enemy Commanders (one team of 3, or a 4-way free-for-all)
+
+Type `/bar` in the client to see which ones you've won so far.

@@ -2,8 +2,8 @@
 
 A location is only created in a seed if it has an entry in LOCATION_RULES, so the
 mod has to be able to send it and some combination of unlocks has to make it
-reachable. Locations without a rule yet (Legion kills, the zombies match, map,
-meta, T2 eco, fusion, ...) just aren't in the multiworld until one is added here.
+reachable. Locations without a rule yet (Legion kills, the zombies match, ...) just aren't
+in the multiworld until one is added here.
 """
 
 from __future__ import annotations
@@ -131,23 +131,101 @@ FACTION_UNLOCK = {"ARM": None, "COR": "COR_FACTION"}
 KILL_LOCATIONS = [f"KILL_{faction}_{kind}" for faction in ("ARM", "COR") for kind in ("UNIT", "MEX", "ECO", "FACTORY", "COM")]
 
 # Map wins need a big lobby on a specific map. They're in logic from the start, but
-# excluded so only filler lands there and nobody is forced into a 16-player game.
+# excluded so only filler lands there. They're also part of the goal (constants.py).
 # MATCH_HYDRA_4FFA_ZOMBIES_WIN is left out until the mod can detect the zombies setup.
 MAP_WIN_LOCATIONS = ["MATCH_SUPREME_8V8_WIN", "MATCH_SALMIAKKI_8V8_WIN", "MATCH_MEDDITERRANEAN_16FFA_WIN"]
+
+
+def gated(rule: Rule, faction: str) -> Rule:
+    gate = FACTION_UNLOCK[faction]
+    if gate is None:
+        return rule
+    return Has(gate) if isinstance(rule, Free) else Has(gate) & rule
+
+
+# Unlock key prefix -> what lets you build that pack's units, faction gate included.
+# Filled by build_rules(); used by can_build().
+PRODUCERS: dict[str, Rule] = {}
+
+
+def can_build(*units: str) -> Rule:
+    """Some unlock that contains one of these units, plus whatever builds that unlock's units."""
+    options = []
+    for key, unlock in UNLOCKS.items():
+        if unlock.type != "UNIT_UNLOCK" or not set(units) & set(unlock.units):
+            continue
+        prefix = next((p for p in PRODUCERS if key.startswith(p)), None)
+        if prefix is None:
+            raise KeyError(f"No producer rule for {key}")
+        producer = PRODUCERS[prefix]
+        options.append(Has(key) if isinstance(producer, Free) else producer & Has(key))
+    if not options:
+        raise KeyError(f"No unlock contains any of {units}")
+    return Any(*options)
+
+
+# Eco unlocks hold both factions' units (like AMEX). Storage 1 is built by the
+# commander; hardened storage, fusions and Advanced Fusions by a T2 constructor.
+ECO_UNLOCKS_T2 = ("AMEX", "STORAGE_T2", "ECO_T2", "ECO_T3")
+
+
+def eco_rules() -> dict[str, Rule]:
+    t2_con = {"ARM": PRODUCERS["ARM_T2_ULT_"], "COR": PRODUCERS["COR_T2_ULT_"]}
+    PRODUCERS["STORAGE_T1"] = Free()
+    for key in ECO_UNLOCKS_T2:
+        PRODUCERS[key] = t2_con["ARM"] | t2_con["COR"]
+
+    rules: dict[str, Rule] = {}
+    for faction, con in t2_con.items():
+        rules[f"FIRST_{faction}_T2_ECO"] = con & any_of(ECO_UNLOCKS_T2)
+        rules[f"FIRST_{faction}_FUS"] = con & Has("ECO_T2")
+        rules[f"FIRST_{faction}_AFUS"] = con & Has("ECO_T3")
+    return rules
+
+
+# Meta checks (ap_goals_meta.lua), as the units they need. Kills of enemy things
+# (geothermals, ships) assume the enemy builds them, like the kill checks do.
+AIR_TRANSPORTS = ("armatlas", "corvalk", "corhvytrans")
+BOMBERS = ("armthund", "armpnix", "armliche", "armsb", "corshad", "corhurc", "corsb")
+EMP_UNITS = ("armspid", "armstil", "armemp", "corbw")
+NUKE_SILOS = ("armsilo", "corsilo")
+ANTI_NUKES = ("armscab", "armantiship", "cormabm", "corantiship")
+
+
+def meta_rules() -> dict[str, Rule]:
+    return {
+        "SUPREME_FLAG": can_build("armepoch", "corblackhy"),
+        "SUPREME_MARAS": can_build("armmar"),
+        "META_COM_BOMB": Free(),         # the commander's own self-destruct
+        "META_COM_DROP": can_build(*AIR_TRANSPORTS),
+        "META_GEO_BOMB": can_build(*BOMBERS),
+        "META_FAT_FRONT": can_build("armfboy"),
+        "META_GAUNT_FRONT": can_build("armguard"),
+        "META_LT_DROP": can_build(*AIR_TRANSPORTS),  # Sentry is in the start set, Guard in COR_FACTION
+        "META_STUN_NAVY": can_build(*EMP_UNITS),
+        "META_MAP_MEX_CONTROL": Free(),  # mexes are in the start set
+        "META_RECLAIM_WRECK": Free(),    # the commander reclaims
+        "META_DEFCON_1": can_build(*NUKE_SILOS),
+        "META_AN_REMINDER": can_build(*ANTI_NUKES),
+        "META_MAX_GREED": can_build("armafus", "corafus"),
+    }
 
 
 def build_rules() -> dict[str, Rule]:
     rules: dict[str, Rule] = {}
 
     for faction, types in FACTORY_TYPES.items():
-        faction_rules = build_faction_rules(faction, types)
-        gate = FACTION_UNLOCK[faction]
+        faction_rules, producers = build_faction_rules(faction, types)
         for key, rule in faction_rules.items():
-            if gate is not None:
-                rule = Has(gate) if isinstance(rule, Free) else Has(gate) & rule
-            rules[key] = rule
+            rules[key] = gated(rule, faction)
+        for prefix, rule in producers.items():
+            PRODUCERS[prefix] = gated(rule, faction)
 
-    for key in KILL_LOCATIONS + MAP_WIN_LOCATIONS:
+    rules.update(eco_rules())
+    rules.update(meta_rules())
+
+    # 1v3: the commander alone can win it (against AIs, say), so it needs nothing
+    for key in KILL_LOCATIONS + MAP_WIN_LOCATIONS + ["MATCH_1V3_WIN"]:
         rules[key] = Free()
 
     unknown = set(rules) - set(LOCATIONS)
@@ -156,7 +234,7 @@ def build_rules() -> dict[str, Rule]:
     return rules
 
 
-def build_faction_rules(faction: str, types: dict) -> dict[str, Rule]:
+def build_faction_rules(faction: str, types: dict) -> tuple[dict[str, Rule], dict[str, Rule]]:
     rules: dict[str, Rule] = {}
     producers: dict[str, Rule] = {}  # unlock key prefix -> what lets you build that pack's units
     t1_constructors: dict[str, Rule] = {}
@@ -222,7 +300,7 @@ def build_faction_rules(faction: str, types: dict) -> dict[str, Rule]:
         producer = producers[prefix]
         rules[f"USE_{key}"] = Has(key) if isinstance(producer, Free) else producer & Has(key)
 
-    return rules
+    return rules, producers
 
 
 LOCATION_RULES: dict[str, Rule] = build_rules()

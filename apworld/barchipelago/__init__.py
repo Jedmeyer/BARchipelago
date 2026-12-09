@@ -5,7 +5,7 @@ from BaseClasses import ItemClassification, LocationProgressType, Region, Tutori
 from worlds.AutoWorld import WebWorld, World
 from worlds.LauncherComponents import Component, Type, components, launch_subprocess
 
-from .constants import GAME_NAME, VICTORY_ITEM, VICTORY_LOCATION
+from .constants import GAME_NAME, GOAL_LOCATION_KEYS, VICTORY_ITEM, VICTORY_LOCATION
 from .data import LOCATIONS, UNLOCKS
 from .items import FILLER_KEYS, ITEM_NAME_TO_ID, ITEM_NAME_TO_KEY, BARItem, classification_for
 from .locations import LOCATION_NAME_TO_ID, BARLocation
@@ -104,5 +104,9 @@ class BARWorld(World):
             location = self.get_location(LOCATIONS[key].name)
             location.access_rule = lambda state, rule=rule: rule.test(state, self.player)
 
-        # TODO: decide the real goal. Winning a match is currently always in logic.
+        # Goal: win on every goal map. Victory is reachable once all of them are.
+        goal_names = [LOCATIONS[key].name for key in GOAL_LOCATION_KEYS]
+        self.get_location(VICTORY_LOCATION).access_rule = lambda state: all(
+            state.can_reach_location(name, self.player) for name in goal_names
+        )
         self.multiworld.completion_condition[self.player] = lambda state: state.has(VICTORY_ITEM, self.player)

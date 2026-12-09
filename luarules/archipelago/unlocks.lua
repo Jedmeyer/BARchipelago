@@ -6,6 +6,9 @@ local UnlockTypes = VFS.Include("luarules/archipelago/unlock_types.lua")
 ---@field units string[]?    UNIT_UNLOCK: unit def names made buildable
 ---@field metal number?      RESOURCE: metal granted
 ---@field energy number?     RESOURCE: energy granted
+---@field spawn string|table<string,string>?  RESOURCE: unit spawned by the commander, matching its faction (storages get filled).
+---                          A suffix ("mstor" -> armmstor/cormstor/legmstor) or a table by faction prefix ({ arm = "armrectr", ... })
+---@field max number?        RESOURCE with spawn: at most this many per team per match
 ---@field event string?      EVENT: id passed to the registered event handler
 
 ---@enum APUnlock
@@ -179,12 +182,27 @@ local Unlocks = {
 	ARM_T2_ULT_BUILDING_PACK = { name = "Armada T2 Ultimate Buildings Pack", type = UnlockTypes.UNIT_UNLOCK, units = {"armbrtha", "armvulc", "armsilo"}},
 	COR_T2_ULT_BULIDING_PACK = { name = "Cortex T2 Ultimate Buildings Pack", type = UnlockTypes.UNIT_UNLOCK, units = {"corbuzz", "corint", "corsilo"}},
 
-	AMEX = { name = "Advanced Metal Extractors", type = UnlockTypes.UNIT_UNLOCK, units = { "cormoho", "armmoho"}},
+	AMEX = { name = "Advanced Metal Extractors", type = UnlockTypes.UNIT_UNLOCK, units = { "cormoho", "armmoho", "coruwmme", "armuwmme"}},
+
+	-- Eco: both factions in each, like AMEX
+	STORAGE_T1 = { name = "Storage 1", type = UnlockTypes.UNIT_UNLOCK, units = {
+		"armmstor", "armestor", "armuwms", "armuwes",           -- Metal / Energy Storage, naval versions
+		"cormstor", "corestor", "coruwms", "coruwes" }},
+	STORAGE_T2 = { name = "Storage 2", type = UnlockTypes.UNIT_UNLOCK, units = {
+		"armuwadvms", "armuwadves",                             -- Hardened Metal / Energy Storage
+		"coruwadvms", "coruwadves" }},
+	ECO_T2 = { name = "Eco T2", type = UnlockTypes.UNIT_UNLOCK, units = {
+		"armfus", "armdf", "armckfus", "armuwfus",              -- Fusion, Decoy, Cloakable, Naval Fusion
+		"corfus", "coruwfus" }},
+	ECO_T3 = { name = "Eco T3", type = UnlockTypes.UNIT_UNLOCK, units = { "armafus", "corafus" }},  -- Advanced Fusion Reactor
 	-- Headstarts
 	
-	METAL_HEADSTART  = { name = "Metal Headstart",  type = UnlockTypes.RESOURCE, metal = 500 },
-	ENERGY_HEADSTART = { name = "Energy Headstart", type = UnlockTypes.RESOURCE, energy = 2000 },
-	REZBOT_HEADSTART = { name = "Rezbot Headstart", type = UnlockTypes.EVENT}
+	-- spawn = "mstor": spawns <faction>mstor by the commander and fills it (see ap_core.lua)
+	METAL_HEADSTART  = { name = "Metal Headstart",  type = UnlockTypes.RESOURCE, spawn = "mstor", max = 10 },
+	CON_TURRET_HEADSTART = { name = "Construction Turret Headstart", type = UnlockTypes.RESOURCE, spawn = "nanotc", max = 10 },
+	ENERGY_HEADSTART = { name = "Energy Headstart", type = UnlockTypes.RESOURCE, spawn = "estor", max = 10 },
+	REZBOT_HEADSTART = { name = "Rezbot Headstart", type = UnlockTypes.RESOURCE, max = 10,
+		spawn = { arm = "armrectr", cor = "cornecro", leg = "legrezbot" } },
 	-- Custom events (see GG.Archipelago.RegisterUnlockHandler)
 	-- SOME_TRAP = { name = "Some Trap", type = UnlockTypes.EVENT, event = "some_trap" },
 
