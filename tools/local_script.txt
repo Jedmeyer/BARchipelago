@@ -1,0 +1,55 @@
+[GAME]
+{
+	GameType=BARchipelago 0.4;
+	MapName=Shallow Straits v1.0.1;
+	IsHost=1;
+	HostIP=127.0.0.1;
+	HostPort=0;
+	MyPlayerName=Player;
+	StartPosType=2;
+
+	[MODOPTIONS]
+	{
+		ap_unlocks=armlab,armpw,armck;
+	}
+
+	[PLAYER0]
+	{
+		Name=Player;
+		Team=0;
+		Spectator=0;
+	}
+
+	[AI0]
+	{
+		Name=Enemy;
+		ShortName=BARb;
+		Version=stable;
+		Team=1;
+		Host=0;
+	}
+
+	[TEAM0]
+	{
+		TeamLeader=0;
+		AllyTeam=0;
+		Side=Armada;
+	}
+
+	[TEAM1]
+	{
+		TeamLeader=0;
+		AllyTeam=1;
+		Side=Cortex;
+	}
+
+	[ALLYTEAM0]
+	{
+		NumAllies=0;
+	}
+
+	[ALLYTEAM1]
+	{
+		NumAllies=0;
+	}
+}

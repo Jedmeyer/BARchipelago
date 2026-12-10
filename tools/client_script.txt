@@ -1,0 +1,8 @@
+[GAME]
+{
+    HostIP={remoteIPADDRESS};
+    HostPort=8452;
+    SourcePort=0;
+    MyPlayerName=Spencer3D;
+    IsHost=0;
+}
