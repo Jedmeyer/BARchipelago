@@ -25,6 +25,8 @@ from .match_setup import (
     MAX_ALLY_TEAMS,
     SIDES,
     JoinSetup,
+    LobbyPreset,
+    apply_preset,
     START_POSITIONS,
     MapEntry,
     MatchSetup,
@@ -35,6 +37,7 @@ from .match_setup import (
     list_maps,
     parse_join_script,
     parse_script,
+    read_presets,
     render_join_script,
     render_script,
 )
@@ -111,6 +114,7 @@ class MatchSetupPanel(ScrollView):
         self.script_name = DEFAULT_SCRIPT
         self.join = JoinSetup()
         self.join_script_name = DEFAULT_JOIN_SCRIPT
+        self.presets: list[LobbyPreset] = []
 
         self.body = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(6),
                               padding=[dp(12), dp(10)])
@@ -138,6 +142,14 @@ class MatchSetupPanel(ScrollView):
         b.add_widget(row(label("Start positions", dp(110)), self.start_spinner,
                          self.online_box, label("Host for other players on UDP port"),
                          self.port_input))
+
+        self.preset_input = text_input("", lambda _: None, hint="Chobby preset file, or paste its JSON")
+        self.preset_spinner = spinner([], "", lambda _: None, dp(160))
+        b.add_widget(row(label("Lobby preset", dp(110)), self.preset_input, self.preset_spinner,
+                         button("Import", self.import_preset, dp(90))))
+        self.options_label = label("")
+        b.add_widget(row(label("", dp(110)), self.options_label,
+                         button("Clear options", self.clear_options, dp(130))))
 
         b.add_widget(row(label("Players  (the first one is you)", bold=True),
                          button("Add player", self.add_player)))
@@ -316,6 +328,7 @@ class MatchSetupPanel(ScrollView):
 
     def _changed(self) -> None:
         self.summary_label.text = self.setup.summary()
+        self._show_options()
         problems = self.setup.problems()
         guessed = next((m for m in self.maps if m.name == self.setup.map_name and m.guessed), None)
         notes = []
@@ -326,6 +339,65 @@ class MatchSetupPanel(ScrollView):
             self.set_status("\n".join(problems + notes), error=True)
         else:
             self.set_status("\n".join(notes) or "Ready.")
+
+    # ---- lobby presets --------------------------------------------------------------
+
+    def _show_options(self) -> None:
+        count, boxes = len(self.setup.modoptions), len(self.setup.start_boxes)
+        parts = [f"{count} modoption{'s' * (count != 1)} set" if count else "Default modoptions"]
+        if boxes:
+            parts.append(f"{boxes} start box{'es' * (boxes != 1)}")
+        self.options_label.text = ", ".join(parts)
+
+    def _preset_text(self) -> str:
+        source = self.preset_input.text.strip().strip('"')
+        if source.startswith("{"):
+            return source
+        if not source:
+            raise ValueError("type the path of a preset file, or paste the preset's JSON")
+        path = Path(source)
+        try:
+            return path.read_text(encoding="utf-8-sig")
+        except OSError as e:
+            raise ValueError(f"couldn't read {path}: {e.strerror or e}") from None
+
+    def import_preset(self) -> None:
+        try:
+            presets = read_presets(self._preset_text())
+        except ValueError as e:
+            self.set_status(f"Preset: {e}", error=True)
+            return
+        names = [p.name for p in presets]
+        if names != [p.name for p in self.presets]:  # a new file: let the user pick if there are several
+            self.presets = presets
+            self.preset_spinner.values = names
+            self.preset_spinner.text = names[0]
+            if len(names) > 1:
+                self.set_status(f"{len(names)} presets in that file. Pick one, then press Import again.")
+                return
+        self.presets = presets
+        preset = next((p for p in presets if p.name == self.preset_spinner.text), presets[0])
+        apply_preset(self.setup, preset)
+        self._show_setup()
+        count = len(preset.modoptions)
+        notes = [f"Imported {preset.name}: {count} modoption{'s' * (count != 1)}"
+                 + (f", {len(preset.start_boxes)} start boxes" if preset.start_boxes else "")
+                 + (f", map {preset.map_name}" if preset.map_name else "") + "."]
+        if preset.map_name and preset.map_name not in [m.name for m in self.maps]:
+            notes.append(f"{preset.map_name} isn't in your maps folder; download it in BAR's lobby first.")
+        used = {s.ally_team for s in self.setup.slots}
+        if preset.start_boxes and len(used) != len(preset.start_boxes):
+            notes.append(f"The preset has {len(preset.start_boxes)} start boxes and you have {len(used)} "
+                         f"teams; Team 1 gets the first box, Team 2 the second, and so on.")
+        if preset.skipped:
+            notes.append(f"Left out (a start script can't hold them): {', '.join(preset.skipped)}")
+        self.set_status("\n".join(notes), error=False)
+
+    def clear_options(self) -> None:
+        self.setup.modoptions.clear()
+        self.setup.start_boxes.clear()
+        self._changed()
+        self.set_status("Back to default modoptions and no start boxes.")
 
     # ---- files and launching ------------------------------------------------------
 

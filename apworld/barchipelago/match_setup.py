@@ -4,6 +4,7 @@ Plain Python with no Kivy, so the UI (match_ui.py) stays thin and this part can 
 on its own. It covers:
   * MatchSetup / Slot: who plays, on which side, on which map
   * render_script / parse_script: to and from a start script (script.txt)
+  * LobbyPreset / read_presets / apply_preset: Chobby's saved lobby presets (JSON)
   * JoinSetup / render_join_script / parse_join_script: the short script that joins someone
     else's game (client_script.txt)
   * list_maps / list_games / list_ais: what's installed in BAR's data folder
@@ -11,6 +12,7 @@ on its own. It covers:
 
 from __future__ import annotations
 
+import json
 import re
 import zipfile
 from dataclasses import dataclass, field
@@ -48,6 +50,9 @@ class MatchSetup:
     start_pos_type: int = START_POSITIONS["Choose in game"]
     slots: list[Slot] = field(default_factory=list)
     modoptions: dict[str, str] = field(default_factory=dict)  # kept from a loaded script
+    # start box per ally team (the 0-based team the tab shows), as map fractions
+    # (left, top, right, bottom); used when start positions are "Choose in game"
+    start_boxes: dict[int, tuple[float, float, float, float]] = field(default_factory=dict)
 
     @property
     def players(self) -> list[Slot]:
@@ -125,6 +130,9 @@ def fill_with_ai(setup: MatchSetup, per_team: int, teams: int = 2,
 # Start scripts
 # --------------------------------------------------------------------------------------
 
+START_RECT_KEYS = ("StartRectLeft", "StartRectTop", "StartRectRight", "StartRectBottom")
+
+
 def render_script(setup: MatchSetup) -> str:
     """The start script for the host (the first player). Raises ValueError if the setup
     has problems()."""
@@ -187,13 +195,73 @@ def render_script(setup: MatchSetup) -> str:
         put("Side", s.side, 2)
         close_block()
 
-    for i in range(len(used)):
+    for i, team in enumerate(used):
         open_block(f"ALLYTEAM{i}")
         put("NumAllies", 0, 2)
+        box = setup.start_boxes.get(team)
+        if box:
+            for key, value in zip(START_RECT_KEYS, box):
+                put(key, f"{value:g}", 2)
         close_block()
 
     lines[-1:] = ["}"]  # drop the last blank line
     return "\n".join(lines) + "\n"
+
+
+@dataclass
+class LobbyPreset:
+    """One of Chobby's saved lobby presets: map, modoptions and start boxes."""
+    name: str
+    map_name: str = ""
+    modoptions: dict[str, str] = field(default_factory=dict)
+    start_boxes: list[tuple[float, float, float, float]] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)  # options a start script can't hold
+
+
+def read_presets(text: str) -> list[LobbyPreset]:
+    """Presets from Chobby's JSON: {"name": {"Map": ..., "Modoptions": {...},
+    "Start Boxes": [{"left": 0, "top": 0, "right": 60, "bottom": 60}, ...]}, ...}.
+    Also takes a single preset without the name around it. Raises ValueError on bad input."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"not valid JSON ({e.msg}, line {e.lineno})") from None
+    if not isinstance(data, dict):
+        raise ValueError("expected a JSON object of presets")
+    if "Modoptions" in data or "Map" in data:
+        data = {"preset": data}
+    presets = []
+    for name, raw in data.items():
+        if not isinstance(raw, dict):
+            continue
+        preset = LobbyPreset(name, str(raw.get("Map") or "").strip())
+        for key, value in (raw.get("Modoptions") or {}).items():
+            value = ("1" if value else "0") if isinstance(value, bool) else str(value)
+            if value == "":
+                continue  # empty means unset
+            if BAD_NAME_CHARS & set(key + value):
+                preset.skipped.append(key)
+                continue
+            preset.modoptions[key.lower()] = value
+        for box in raw.get("Start Boxes") or []:
+            try:  # Chobby measures boxes from 0 to 200
+                preset.start_boxes.append(tuple(float(box[k]) / 200 for k in ("left", "top", "right", "bottom")))
+            except (KeyError, TypeError, ValueError):
+                continue
+        presets.append(preset)
+    if not presets:
+        raise ValueError("no presets found")
+    return presets
+
+
+def apply_preset(setup: MatchSetup, preset: LobbyPreset) -> None:
+    """Take the preset's map, modoptions and start boxes (replacing the current ones)."""
+    if preset.map_name:
+        setup.map_name = preset.map_name
+    setup.modoptions = dict(preset.modoptions)
+    setup.start_boxes = dict(enumerate(preset.start_boxes))
+    if preset.start_boxes:
+        setup.start_pos_type = START_POSITIONS["Choose in game"]
 
 
 @dataclass
@@ -304,6 +372,13 @@ def parse_script(text: str) -> MatchSetup:
         start_pos_type=_int(game.get("startpostype"), START_POSITIONS["Choose in game"]),
         modoptions=dict(game.get("modoptions", {})),
     )
+    for i, ally in enumerate(section("allyteam")):
+        box = [ally.get(k.lower()) for k in START_RECT_KEYS]
+        if all(v is not None for v in box):
+            try:
+                setup.start_boxes[i] = tuple(float(v) for v in box)
+            except ValueError:
+                pass
     host_ip = game.get("hostip", "127.0.0.1").strip()
     port = _int(game.get("hostport"))
     setup.online = port != 0 and host_ip not in ("127.0.0.1", "localhost")

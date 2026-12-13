@@ -67,6 +67,11 @@ BARchipelago isn't in BAR's lobby. Set up the match in the client's **Match Setu
 6. Press **Save and launch**. This writes `script.txt` in the data folder and starts BAR
    with it.
 
+To reuse game settings from BAR's lobby, give **Lobby preset** the path of a saved Chobby
+preset (JSON), or paste its text, and press **Import**. That brings in the preset's
+modoptions, map and start boxes: Team 1 gets the first box, Team 2 the second, and so on.
+**Clear options** goes back to the defaults.
+
 The tab opens whatever `script.txt` already holds. To keep several setups, type another
 file name next to **Start script**, then use **Load** and **Save**.
 
