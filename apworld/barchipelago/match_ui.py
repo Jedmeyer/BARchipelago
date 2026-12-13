@@ -1,0 +1,388 @@
+"""The client's "Match Setup" tab: build a start script (map, players, AIs, teams), save it
+to BAR's data folder and start the game with it.
+
+The lobby itself lives in match_setup.MatchSetup; this file only shows and edits it.
+Only imported when the client runs with its window (client.py, run_gui).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING, Callable
+
+from kivy.metrics import dp
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.button import Button
+from kivy.uix.checkbox import CheckBox
+from kivy.uix.label import Label
+from kivy.uix.scrollview import ScrollView
+from kivy.uix.spinner import Spinner
+from kivy.uix.textinput import TextInput
+
+from .launcher import pick_engine, start_engine
+from .match_setup import (
+    DEFAULT_AI,
+    MAX_ALLY_TEAMS,
+    SIDES,
+    START_POSITIONS,
+    MapEntry,
+    MatchSetup,
+    Slot,
+    fill_with_ai,
+    list_ais,
+    list_games,
+    list_maps,
+    parse_script,
+    render_script,
+)
+
+if TYPE_CHECKING:
+    from .client import BARContext
+
+ROW_HEIGHT = dp(36)
+TEAM_LABELS = [f"Team {i + 1}" for i in range(MAX_ALLY_TEAMS)]
+DEFAULT_SCRIPT = "script.txt"
+
+
+def _text_color() -> tuple:
+    """The theme's text color, so labels stay readable in light and dark themes."""
+    try:
+        from kivy.app import App
+
+        color = App.get_running_app().theme_cls.onSurfaceColor
+        return tuple(color)
+    except Exception:
+        return (1, 1, 1, 1)
+
+
+def label(text: str, width: float | None = None, bold: bool = False) -> Label:
+    widget = Label(text=text, color=_text_color(), bold=bold, halign="left", valign="middle",
+                   size_hint_y=None, height=ROW_HEIGHT)
+    if width is not None:
+        widget.size_hint_x, widget.width = None, width
+    widget.bind(size=lambda w, size: setattr(w, "text_size", size))
+    return widget
+
+
+def row(*widgets, height: float = ROW_HEIGHT) -> BoxLayout:
+    box = BoxLayout(orientation="horizontal", size_hint_y=None, height=height, spacing=dp(6))
+    for w in widgets:
+        box.add_widget(w)
+    return box
+
+
+def button(text: str, on_press: Callable[[], None], width: float = dp(120)) -> Button:
+    widget = Button(text=text, size_hint_x=None, width=width)
+    widget.bind(on_release=lambda *_: on_press())
+    return widget
+
+
+def spinner(values: list[str], text: str, on_change: Callable[[str], None], width: float | None = None) -> Spinner:
+    widget = Spinner(text=text, values=values, sync_height=True)
+    if width is not None:
+        widget.size_hint_x, widget.width = None, width
+    widget.bind(text=lambda _, value: on_change(value))
+    return widget
+
+
+def text_input(text: str, on_change: Callable[[str], None], width: float | None = None, hint: str = "") -> TextInput:
+    widget = TextInput(multiline=False, write_tab=False, hint_text=hint,
+                       padding=[dp(6), dp(8), dp(6), dp(6)])
+    widget.text = text  # after multiline=False, or long names get wrapped at the default width
+    if width is not None:
+        widget.size_hint_x, widget.width = None, width
+    widget.bind(text=lambda _, value: on_change(value))
+    return widget
+
+
+class MatchSetupPanel(ScrollView):
+    """The whole tab. `ctx` gives the data folder and the chosen engine version."""
+
+    def __init__(self, ctx: BARContext, **kwargs):
+        super().__init__(do_scroll_x=False, **kwargs)
+        self.ctx = ctx
+        self.setup = MatchSetup()
+        self.maps: list[MapEntry] = []
+        self.ais: list[tuple[str, str]] = [DEFAULT_AI]
+        self.script_name = DEFAULT_SCRIPT
+
+        self.body = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(6),
+                              padding=[dp(12), dp(10)])
+        self.body.bind(minimum_height=self.body.setter("height"))
+        self.add_widget(self.body)
+        self._build()
+        self.refresh_installed()
+        self.load(quiet=True)
+
+    # ---- layout ---------------------------------------------------------------------
+
+    def _build(self) -> None:
+        b = self.body
+        self.game_spinner = spinner([], "", self._set_game)
+        self.map_spinner = spinner([], "", self._set_map)
+        b.add_widget(row(label("Game", dp(110)), self.game_spinner,
+                         button("Refresh", self.refresh_installed, dp(90))))
+        b.add_widget(row(label("Map", dp(110)), self.map_spinner))
+
+        self.start_spinner = spinner(list(START_POSITIONS), "Choose in game", self._set_start, dp(170))
+        self.online_box = CheckBox(size_hint_x=None, width=dp(32), color=_text_color())
+        self.online_box.bind(active=lambda _, value: self._set_online(value))
+        self.port_input = text_input("8452", self._set_port, dp(80))
+        b.add_widget(row(label("Start positions", dp(110)), self.start_spinner,
+                         self.online_box, label("Host for other players on UDP port"),
+                         self.port_input))
+
+        b.add_widget(row(label("Players  (the first one is you)", bold=True),
+                         button("Add player", self.add_player)))
+        self.player_rows = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(4))
+        self.player_rows.bind(minimum_height=self.player_rows.setter("height"))
+        b.add_widget(self.player_rows)
+
+        self.fill_input = text_input("8", lambda _: None, dp(50))
+        b.add_widget(row(label("AI", bold=True), button("Add AI", self.add_ai),
+                         button("Fill teams 1 and 2 to", self.fill_ai, dp(170)), self.fill_input,
+                         label("each", dp(40))))
+        self.ai_rows = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(4))
+        self.ai_rows.bind(minimum_height=self.ai_rows.setter("height"))
+        b.add_widget(self.ai_rows)
+
+        self.summary_label = label("", bold=True)
+        b.add_widget(self.summary_label)
+
+        self.script_input = text_input(self.script_name, self._set_script_name, dp(220), "script.txt")
+        b.add_widget(row(label("Start script", dp(110)), self.script_input,
+                         button("Load", self.load, dp(80)), button("Save", self.save, dp(80)),
+                         button("Save and launch", self.save_and_launch, dp(150))))
+
+        self.status_label = Label(text="", color=_text_color(), halign="left", valign="top",
+                                  size_hint_y=None, markup=True)
+        self.status_label.bind(width=lambda w, width: setattr(w, "text_size", (width, None)),
+                               texture_size=lambda w, size: setattr(w, "height", max(ROW_HEIGHT, size[1])))
+        b.add_widget(self.status_label)
+
+    def _slot_row(self, slot: Slot) -> BoxLayout:
+        def set_name(value: str) -> None:
+            slot.name = value
+            self._changed()
+
+        def set_team(value: str) -> None:
+            slot.ally_team = TEAM_LABELS.index(value)
+            self._changed()
+
+        def set_side(value: str) -> None:
+            slot.side = value
+            self._changed()
+
+        def set_ai(value: str) -> None:
+            slot.ai, _, slot.ai_version = value.partition(" ")
+            self._changed()
+
+        def remove() -> None:
+            self.setup.slots.remove(slot)
+            self._rebuild_rows()
+
+        widgets = [text_input(slot.name, set_name, hint="Name")]
+        if slot.is_ai:
+            choices = [f"{name} {version}".strip() for name, version in self.ais]
+            current = f"{slot.ai} {slot.ai_version}".strip()
+            if current not in choices:
+                choices.append(current)
+            widgets.append(spinner(choices, current, set_ai, dp(150)))
+        widgets += [
+            spinner(TEAM_LABELS, TEAM_LABELS[min(slot.ally_team, MAX_ALLY_TEAMS - 1)], set_team, dp(100)),
+            spinner(list(SIDES), slot.side if slot.side in SIDES else SIDES[0], set_side, dp(100)),
+            button("Remove", remove, dp(80)),
+        ]
+        return row(*widgets)
+
+    def _rebuild_rows(self) -> None:
+        self.player_rows.clear_widgets()
+        self.ai_rows.clear_widgets()
+        for slot in self.setup.slots:
+            (self.ai_rows if slot.is_ai else self.player_rows).add_widget(self._slot_row(slot))
+        self._changed()
+
+    def _show_setup(self) -> None:
+        """Copy the whole MatchSetup into the widgets (after loading or a fresh start)."""
+        s = self.setup
+        if s.game_type and s.game_type not in self.game_spinner.values:
+            self.game_spinner.values = [*self.game_spinner.values, s.game_type]
+        self.game_spinner.text = s.game_type
+        names = [m.name for m in self.maps]
+        if s.map_name and s.map_name not in names:
+            self.map_spinner.values = [*self.map_spinner.values, s.map_name]
+        self.map_spinner.text = s.map_name
+        self.start_spinner.text = next((k for k, v in START_POSITIONS.items() if v == s.start_pos_type),
+                                       "Choose in game")
+        self.online_box.active = s.online
+        self.port_input.text = str(s.port)
+        self._rebuild_rows()
+
+    # ---- edits ----------------------------------------------------------------------
+
+    def _set_game(self, value: str) -> None:
+        self.setup.game_type = value
+        self._changed()
+
+    def _set_map(self, value: str) -> None:
+        self.setup.map_name = value
+        self._changed()
+
+    def _set_start(self, value: str) -> None:
+        self.setup.start_pos_type = START_POSITIONS.get(value, self.setup.start_pos_type)
+
+    def _set_online(self, value: bool) -> None:
+        self.setup.online = value
+        self._changed()
+
+    def _set_port(self, value: str) -> None:
+        self.setup.port = int(value) if value.strip().isdigit() else 0
+        self._changed()
+
+    def _set_script_name(self, value: str) -> None:
+        self.script_name = value.strip() or DEFAULT_SCRIPT
+
+    def _next_name(self, base: str) -> str:
+        taken = {s.name.lower() for s in self.setup.slots}
+        number = 1
+        while f"{base} {number}".lower() in taken:
+            number += 1
+        return f"{base} {number}"
+
+    def add_player(self) -> None:
+        if self.setup.players:
+            name = self._next_name("Player")
+        else:  # the first player is this machine's player
+            name = self.ctx.username or self.ctx.auth or "Player"
+        self.setup.slots.append(Slot(name, 0, "Armada"))
+        self._rebuild_rows()
+
+    def add_ai(self) -> None:
+        ai, version = self.ais[0]
+        self.setup.slots.append(Slot(self._next_name(ai), 1, "Cortex", True, ai, version))
+        self._rebuild_rows()
+
+    def fill_ai(self) -> None:
+        text = self.fill_input.text.strip()
+        if not text.isdigit() or not 1 <= int(text) <= 16:
+            self.set_status("Fill: type how many commanders each team should have (1 to 16).", error=True)
+            return
+        added = fill_with_ai(self.setup, int(text), 2, self.ais[0])
+        self._rebuild_rows()
+        self.set_status(f"Added {added} AI." if added else "Both teams already have that many.")
+
+    def _changed(self) -> None:
+        self.summary_label.text = self.setup.summary()
+        problems = self.setup.problems()
+        guessed = next((m for m in self.maps if m.name == self.setup.map_name and m.guessed), None)
+        notes = []
+        if guessed:
+            notes.append(f"The map name was worked out from {guessed.file}; if BAR can't find the map, "
+                         "open BAR's lobby once so it records the real name, then press Refresh.")
+        if problems:
+            self.set_status("\n".join(problems + notes), error=True)
+        else:
+            self.set_status("\n".join(notes) or "Ready.")
+
+    # ---- files and launching ------------------------------------------------------
+
+    @property
+    def script_path(self) -> Path:
+        path = Path(self.script_name)
+        return path if path.is_absolute() else self.ctx.data_dir / path
+
+    def refresh_installed(self) -> None:
+        data_dir = self.ctx.data_dir
+        self.maps = list_maps(data_dir)
+        games = list_games(data_dir)
+        engine = pick_engine(data_dir, self.ctx.engine_version)
+        self.ais = list_ais(engine.parent if engine else None)
+        self.map_spinner.values = [m.name for m in self.maps]
+        self.game_spinner.values = games
+        if not self.setup.game_type and games:
+            self.setup.game_type = games[-1]
+            self.game_spinner.text = games[-1]
+        if not self.maps:
+            self.set_status(f"No maps found in {data_dir / 'maps'}.", error=True)
+        elif not games:
+            self.set_status(f"No BARchipelago game found in {data_dir / 'games'}.", error=True)
+        else:
+            self._changed()
+
+    def load(self, quiet: bool = False) -> None:
+        path = self.script_path
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            if not quiet:
+                self.set_status(f"Couldn't read {path}", error=True)
+            self._start_fresh()
+            return
+        loaded = parse_script(text)
+        if not loaded.slots and not loaded.map_name:
+            self.set_status(f"{path.name} isn't a host start script; starting a new setup.", error=not quiet)
+            self._start_fresh()
+            return
+        self.setup = loaded
+        self._show_setup()
+        if not quiet:
+            self.set_status(f"Loaded {path}")
+
+    def _start_fresh(self) -> None:
+        games = list(self.game_spinner.values)
+        self.setup = MatchSetup(game_type=games[-1] if games else "")
+        self.add_player()
+        self.add_ai()
+        self._show_setup()
+
+    def save(self) -> bool:
+        try:
+            text = render_script(self.setup)
+        except ValueError:
+            self._changed()
+            return False
+        path = self.script_path
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8", newline="\n")
+        except OSError as e:
+            self.set_status(f"Couldn't write {path}: {e}", error=True)
+            return False
+        self.set_status(f"Saved {path}" + self._join_hint())
+        return True
+
+    def save_and_launch(self) -> None:
+        if not self.save():
+            return
+        data_dir = self.ctx.data_dir
+        engine = pick_engine(data_dir, self.ctx.engine_version)
+        if not engine:
+            self.set_status(f"No engine found under {data_dir / 'engine'}; open BAR once so it downloads one.",
+                            error=True)
+            return
+        try:
+            start_engine(engine, data_dir, self.script_path)
+        except OSError as e:
+            self.set_status(f"Couldn't start {engine}: {e}", error=True)
+            return
+        note = "" if self.ctx.session_active else "\nNot connected to a slot yet: unlocks arrive once you connect."
+        self.set_status(f"Started {engine.parent.name} with {self.script_path.name}." + note + self._join_hint())
+
+    def _join_hint(self) -> str:
+        others = self.setup.players[1:]
+        if not (self.setup.online and others):
+            return ""
+        names = ", ".join(p.name for p in others)
+        return (f"\n{names}: join with a script that has HostIP=<your public IP>; HostPort={self.setup.port}; "
+                f"IsHost=0; and MyPlayerName=<their name>;")
+
+    def set_status(self, text: str, error: bool = False) -> None:
+        color = "ff6b6b" if error else None
+        self.status_label.text = f"[color={color}]{text}[/color]" if color else text
+
+
+def add_match_setup_tab(manager, ctx: BARContext) -> None:
+    """Add the tab to the client window (a kvui GameManager)."""
+    if not hasattr(manager, "add_client_tab"):
+        raise RuntimeError("this Archipelago version has no client tabs; update Archipelago to use Match Setup")
+    manager.add_client_tab("Match Setup", MatchSetupPanel(ctx))

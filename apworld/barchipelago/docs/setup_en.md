@@ -14,8 +14,12 @@
    client with `--data-dir <folder>`.
 2. Open the Archipelago Launcher and start **Beyond All Reason Client**. Connect to your
    room.
-3. Start a match with the BARchipelago mod. Unlocks arrive within a second or so,
-   including mid-match, and checks are sent as you complete them.
+3. Open the client's **Match Setup** tab. Pick the game version and map, then add
+   players (the first one is you), AIs and teams. Press **Save and launch** to write
+   `script.txt` in the data folder and start BAR with it. `/launch [script]` starts a
+   script you wrote yourself, and `/engine` lists or picks the engine version.
+   Unlocks arrive within a second or so, including mid-match, and checks are sent as
+   you complete them.
 
 ## How the client talks to the game
 

@@ -33,6 +33,7 @@ from .bridge import (
 )
 from .constants import GAME_NAME, GOAL_LOCATION_KEYS, VICTORY_LOCATION
 from .data import LOCATIONS
+from .launcher import ENGINE_EXE, find_engines, pick_engine, resolve_script, script_game_type, start_engine
 
 POLL_SECONDS = 1.0
 HEARTBEAT_SECONDS = 2.0  # the widget treats the session as over after ~10s without one
@@ -69,6 +70,50 @@ class BARCommandProcessor(ClientCommandProcessor):
         self.ctx.set_data_dir(Path(os.path.expandvars(" ".join(path).strip('"'))))
         return self._cmd_bar()
 
+    def _cmd_engine(self, version: str = "") -> bool:
+        """List BAR's engine versions, or pick the one /launch uses (default: the newest)."""
+        engines = find_engines(self.ctx.data_dir)
+        if not engines:
+            self.output(f"No {ENGINE_EXE} found under {self.ctx.data_dir / 'engine'}")
+            return False
+        if version:
+            exe = pick_engine(self.ctx.data_dir, version)
+            if not exe:
+                self.output(f"No engine version matches {version!r}")
+                return False
+            self.ctx.engine_version = exe.parent.name
+            self.output(f"/launch will use {exe.parent.name}")
+            return True
+        current = pick_engine(self.ctx.data_dir, self.ctx.engine_version)
+        for exe in engines:
+            mark = "*" if exe == current else " "
+            self.output(f" {mark} {exe.parent.name}")
+        return True
+
+    def _cmd_launch(self, *script: str) -> bool:
+        """Start BAR with a start script: /launch [script], default script.txt in the data folder."""
+        data_dir = self.ctx.data_dir
+        engine = pick_engine(data_dir, self.ctx.engine_version)
+        if not engine:
+            self.output(f"No {ENGINE_EXE} found under {data_dir / 'engine'}; open BAR once so it downloads one")
+            return False
+        script_path = resolve_script(data_dir, " ".join(script).strip('"') or None)
+        if not script_path.is_file():
+            self.output(f"Start script not found: {script_path}")
+            return False
+        game_type = script_game_type(script_path)
+        if game_type and "barchipelago" not in game_type.lower():
+            self.output(f"Note: {script_path.name} starts {game_type!r}, not BARchipelago")
+        if not self.ctx.session_active:
+            self.output("Note: not connected to a slot yet; unlocks start arriving once you /connect")
+        try:
+            start_engine(engine, data_dir, script_path)
+        except OSError as e:
+            self.output(f"Couldn't start {engine}: {e}")
+            return False
+        self.output(f"Started {engine.parent.name} with {script_path}")
+        return True
+
 
 def check_sources(data_dir: Path) -> list[InfologTail]:
     # The widget's own file arrives right away; infolog.txt is a fallback for when the
@@ -91,6 +136,7 @@ class BARContext(CommonContext):
         # Only rewrite the unlocks file once we've heard from the server, so starting
         # the client doesn't wipe the unlocks of a match already in progress.
         self.unlocks_dirty = False
+        self.engine_version: str | None = None  # set with /engine; None means the newest
 
     @property
     def session_active(self) -> bool:
@@ -187,6 +233,16 @@ class BARContext(CommonContext):
         class BARManager(GameManager):
             logging_pairs = [("Client", "Archipelago")]
             base_title = "Beyond All Reason Client"
+
+            def build(self):
+                container = super().build()
+                try:
+                    from .match_ui import add_match_setup_tab
+
+                    add_match_setup_tab(self, self.ctx)
+                except Exception as e:  # the client still works without the tab
+                    logger.warning(f"Match Setup tab unavailable: {e}")
+                return container
 
         self.ui = BARManager(self)
         self.ui_task = asyncio.create_task(self.ui.async_run(), name="UI")
