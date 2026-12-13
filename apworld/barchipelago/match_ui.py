@@ -115,6 +115,8 @@ class MatchSetupPanel(ScrollView):
         self.join = JoinSetup()
         self.join_script_name = DEFAULT_JOIN_SCRIPT
         self.presets: list[LobbyPreset] = []
+        self.preset_file: Path | None = None
+        self._picking = False  # True while the tab fills the preset list itself
 
         self.body = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(6),
                               padding=[dp(12), dp(10)])
@@ -143,9 +145,10 @@ class MatchSetupPanel(ScrollView):
                          self.online_box, label("Host for other players on UDP port"),
                          self.port_input))
 
-        self.preset_input = text_input("", lambda _: None, hint="Chobby preset file, or paste its JSON")
-        self.preset_spinner = spinner([], "", lambda _: None, dp(160))
-        b.add_widget(row(label("Lobby preset", dp(110)), self.preset_input, self.preset_spinner,
+        self.preset_file_label = label("No preset file chosen")
+        self.preset_spinner = spinner([], "Pick a preset", self._pick_preset, dp(200))
+        b.add_widget(row(label("Lobby preset", dp(110)), self.preset_file_label,
+                         button("Browse...", self.browse_preset, dp(100)), self.preset_spinner,
                          button("Import", self.import_preset, dp(90))))
         self.options_label = label("")
         b.add_widget(row(label("", dp(110)), self.options_label,
@@ -349,34 +352,44 @@ class MatchSetupPanel(ScrollView):
             parts.append(f"{boxes} start box{'es' * (boxes != 1)}")
         self.options_label.text = ", ".join(parts)
 
-    def _preset_text(self) -> str:
-        source = self.preset_input.text.strip().strip('"')
-        if source.startswith("{"):
-            return source
-        if not source:
-            raise ValueError("type the path of a preset file, or paste the preset's JSON")
-        path = Path(source)
+    def browse_preset(self) -> None:
+        path = choose_file("Choose a Chobby lobby preset", (("Lobby presets", (".json",)),),
+                           str(self.preset_file or ""))
+        if path:
+            self.load_presets(Path(path))
+
+    def load_presets(self, path: Path) -> None:
+        """Read a preset file and list its presets; with only one, import it straight away."""
         try:
-            return path.read_text(encoding="utf-8-sig")
+            presets = read_presets(path.read_text(encoding="utf-8-sig"))
         except OSError as e:
-            raise ValueError(f"couldn't read {path}: {e.strerror or e}") from None
+            self.set_status(f"Couldn't read {path}: {e.strerror or e}", error=True)
+            return
+        except ValueError as e:
+            self.set_status(f"{path.name} isn't a lobby preset file: {e}", error=True)
+            return
+        self.preset_file, self.presets = path, presets
+        self.preset_file_label.text = path.name
+        self._picking = True  # filling the list isn't a pick
+        self.preset_spinner.values = [p.name for p in presets]
+        self.preset_spinner.text = presets[0].name if len(presets) == 1 else "Pick a preset"
+        self._picking = False
+        if len(presets) == 1:
+            self.import_preset()
+        else:
+            self.set_status(f"{len(presets)} presets in {path.name}: pick one from the list.")
+
+    def _pick_preset(self, name: str) -> None:
+        if not self._picking and any(p.name == name for p in self.presets):
+            self.import_preset()
 
     def import_preset(self) -> None:
-        try:
-            presets = read_presets(self._preset_text())
-        except ValueError as e:
-            self.set_status(f"Preset: {e}", error=True)
+        """Apply the preset picked in the list (again, if it's already been imported)."""
+        preset = next((p for p in self.presets if p.name == self.preset_spinner.text), None)
+        if preset is None:
+            self.set_status("Press Browse to choose a preset file first." if not self.presets
+                            else "Pick a preset from the list.", error=True)
             return
-        names = [p.name for p in presets]
-        if names != [p.name for p in self.presets]:  # a new file: let the user pick if there are several
-            self.presets = presets
-            self.preset_spinner.values = names
-            self.preset_spinner.text = names[0]
-            if len(names) > 1:
-                self.set_status(f"{len(names)} presets in that file. Pick one, then press Import again.")
-                return
-        self.presets = presets
-        preset = next((p for p in presets if p.name == self.preset_spinner.text), presets[0])
         apply_preset(self.setup, preset)
         self._show_setup()
         count = len(preset.modoptions)
@@ -563,6 +576,25 @@ class MatchSetupPanel(ScrollView):
     def set_status(self, text: str, error: bool = False) -> None:
         color = "ff6b6b" if error else None
         self.status_label.text = f"[color={color}]{text}[/color]" if color else text
+
+
+def choose_file(title: str, filetypes: tuple, suggest: str = "") -> str | None:
+    """The system's open-file dialog: Archipelago's own helper when it's there (it handles
+    Linux and macOS), else tkinter. None when cancelled."""
+    try:
+        from Utils import open_filename
+    except ImportError:
+        import tkinter
+        from tkinter import filedialog
+
+        root = tkinter.Tk()
+        root.withdraw()
+        try:
+            return filedialog.askopenfilename(title=title, initialfile=suggest or None,
+                                              filetypes=[(t, " ".join(ext)) for t, ext in filetypes]) or None
+        finally:
+            root.destroy()
+    return open_filename(title, filetypes, suggest) or None
 
 
 def add_match_setup_tab(manager, ctx: BARContext) -> None:
