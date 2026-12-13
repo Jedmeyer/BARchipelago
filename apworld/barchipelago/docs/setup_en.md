@@ -18,6 +18,9 @@
    players (the first one is you), AIs and teams. Press **Save and launch** to write
    `script.txt` in the data folder and start BAR with it. `/launch [script]` starts a
    script you wrote yourself, and `/engine` lists or picks the engine version.
+   To join a friend's game instead, fill in **Or join another player's game** at the
+   bottom of the tab (host address, port, your name) and press **Save and join**. That
+   writes `client_script.txt` and starts BAR; the host has to start first.
    Unlocks arrive within a second or so, including mid-match, and checks are sent as
    you complete them.
 

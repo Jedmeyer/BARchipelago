@@ -82,17 +82,11 @@ you wrote yourself. Type `/engine` to list your engine versions or pick one.
   Archipelago client.
 - The host ticks **Host for other players** in Match Setup, adds a player row for each
   friend, and lets UDP 8452 through their router and firewall.
-- Everyone else saves this as their own `script.txt` and starts it with `/launch`:
-
-  ```
-  [GAME]
-  {
-  	HostIP=<host's public IP>;
-  	HostPort=8452;
-  	IsHost=0;
-  	MyPlayerName=<your name, as the host typed it>;
-  }
-  ```
+- Everyone else fills in **Or join another player's game** at the bottom of Match Setup:
+  the host's address and port, their own name exactly as the host typed it, and a
+  password only if the host set one. **Save and join** writes `client_script.txt` and
+  starts BAR. The host has to start first.
+- Joining doesn't need the map, players or AI filled in: the host sends all of that.
 
 ## If something goes wrong
 

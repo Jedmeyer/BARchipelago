@@ -24,6 +24,7 @@ from .match_setup import (
     DEFAULT_AI,
     MAX_ALLY_TEAMS,
     SIDES,
+    JoinSetup,
     START_POSITIONS,
     MapEntry,
     MatchSetup,
@@ -32,7 +33,9 @@ from .match_setup import (
     list_ais,
     list_games,
     list_maps,
+    parse_join_script,
     parse_script,
+    render_join_script,
     render_script,
 )
 
@@ -42,6 +45,7 @@ if TYPE_CHECKING:
 ROW_HEIGHT = dp(36)
 TEAM_LABELS = [f"Team {i + 1}" for i in range(MAX_ALLY_TEAMS)]
 DEFAULT_SCRIPT = "script.txt"
+DEFAULT_JOIN_SCRIPT = "client_script.txt"
 
 
 def _text_color() -> tuple:
@@ -105,6 +109,8 @@ class MatchSetupPanel(ScrollView):
         self.maps: list[MapEntry] = []
         self.ais: list[tuple[str, str]] = [DEFAULT_AI]
         self.script_name = DEFAULT_SCRIPT
+        self.join = JoinSetup()
+        self.join_script_name = DEFAULT_JOIN_SCRIPT
 
         self.body = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(6),
                               padding=[dp(12), dp(10)])
@@ -113,6 +119,7 @@ class MatchSetupPanel(ScrollView):
         self._build()
         self.refresh_installed()
         self.load(quiet=True)
+        self.load_join(quiet=True)
 
     # ---- layout ---------------------------------------------------------------------
 
@@ -153,6 +160,25 @@ class MatchSetupPanel(ScrollView):
         b.add_widget(row(label("Start script", dp(110)), self.script_input,
                          button("Load", self.load, dp(80)), button("Save", self.save, dp(80)),
                          button("Save and launch", self.save_and_launch, dp(150))))
+
+        b.add_widget(label("Or join another player's game  (they host and pick the map, players and AI)",
+                           bold=True))
+        self.join_host_input = text_input("", self._set_join_host, hint="Host's IP or address")
+        # a pasted "host:port" fills the Port box; once you leave the box, show only the host
+        self.join_host_input.bind(focus=lambda w, focused: focused or setattr(w, "text", self.join.host))
+        self.join_port_input = text_input(str(self.join.port), self._set_join_port, dp(80))
+        b.add_widget(row(label("Host", dp(110)), self.join_host_input, label("Port", dp(40)),
+                         self.join_port_input))
+        self.join_name_input = text_input("", self._set_join_name, hint="As written in the host's script")
+        self.join_password_input = text_input("", self._set_join_password, dp(160), "Only if the host set one")
+        self.join_password_input.password = True
+        b.add_widget(row(label("Your name", dp(110)), self.join_name_input, label("Password", dp(70)),
+                         self.join_password_input))
+        self.join_script_input = text_input(self.join_script_name, self._set_join_script_name, dp(220),
+                                            DEFAULT_JOIN_SCRIPT)
+        b.add_widget(row(label("Join script", dp(110)), self.join_script_input,
+                         button("Load", self.load_join, dp(80)), button("Save", self.save_join, dp(80)),
+                         button("Save and join", self.save_and_join, dp(150))))
 
         self.status_label = Label(text="", color=_text_color(), halign="left", valign="top",
                                   size_hint_y=None, markup=True)
@@ -242,6 +268,23 @@ class MatchSetupPanel(ScrollView):
     def _set_script_name(self, value: str) -> None:
         self.script_name = value.strip() or DEFAULT_SCRIPT
 
+    def _set_join_host(self, value: str) -> None:
+        self.join.set_address(value)
+        if self.join_port_input.text != str(self.join.port):  # "host:port" was pasted
+            self.join_port_input.text = str(self.join.port)
+
+    def _set_join_port(self, value: str) -> None:
+        self.join.port = int(value) if value.strip().isdigit() else 0
+
+    def _set_join_name(self, value: str) -> None:
+        self.join.name = value
+
+    def _set_join_password(self, value: str) -> None:
+        self.join.password = value
+
+    def _set_join_script_name(self, value: str) -> None:
+        self.join_script_name = value.strip() or DEFAULT_JOIN_SCRIPT
+
     def _next_name(self, base: str) -> str:
         taken = {s.name.lower() for s in self.setup.slots}
         number = 1
@@ -286,10 +329,17 @@ class MatchSetupPanel(ScrollView):
 
     # ---- files and launching ------------------------------------------------------
 
+    def _in_data_dir(self, name: str) -> Path:
+        path = Path(name)
+        return path if path.is_absolute() else self.ctx.data_dir / path
+
     @property
     def script_path(self) -> Path:
-        path = Path(self.script_name)
-        return path if path.is_absolute() else self.ctx.data_dir / path
+        return self._in_data_dir(self.script_name)
+
+    @property
+    def join_script_path(self) -> Path:
+        return self._in_data_dir(self.join_script_name)
 
     def refresh_installed(self) -> None:
         data_dir = self.ctx.data_dir
@@ -352,8 +402,10 @@ class MatchSetupPanel(ScrollView):
         return True
 
     def save_and_launch(self) -> None:
-        if not self.save():
-            return
+        if self.save():
+            self._launch(self.script_path, self._join_hint())
+
+    def _launch(self, script: Path, extra: str = "") -> None:
         data_dir = self.ctx.data_dir
         engine = pick_engine(data_dir, self.ctx.engine_version)
         if not engine:
@@ -361,12 +413,72 @@ class MatchSetupPanel(ScrollView):
                             error=True)
             return
         try:
-            start_engine(engine, data_dir, self.script_path)
+            start_engine(engine, data_dir, script)
         except OSError as e:
             self.set_status(f"Couldn't start {engine}: {e}", error=True)
             return
         note = "" if self.ctx.session_active else "\nNot connected to a slot yet: unlocks arrive once you connect."
-        self.set_status(f"Started {engine.parent.name} with {self.script_path.name}." + note + self._join_hint())
+        self.set_status(f"Started {engine.parent.name} with {script.name}." + note + extra)
+
+    # ---- joining another player's game ----------------------------------------------
+
+    def _show_join(self) -> None:
+        self.join_host_input.text = self.join.host
+        self.join_port_input.text = str(self.join.port)
+        self.join_name_input.text = self.join.name
+        self.join_password_input.text = self.join.password
+
+    def load_join(self, quiet: bool = False) -> None:
+        path = self.join_script_path
+        try:
+            loaded = parse_join_script(path.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            loaded = None
+            if not quiet:
+                self.set_status(f"Couldn't read {path}", error=True)
+                return
+        if loaded is None:
+            if not quiet:
+                self.set_status(f"{path.name} isn't a join script (it should have IsHost=0).", error=True)
+                return
+            loaded = JoinSetup(name=self.ctx.username or self.ctx.auth or "")
+        self.join = loaded
+        self._show_join()
+        if not quiet:
+            self.set_status(f"Loaded {path}")
+
+    def save_join(self) -> bool:
+        try:
+            text = render_join_script(self.join)
+        except ValueError:
+            self.set_status("\n".join(self.join.problems()), error=True)
+            return False
+        path = self.join_script_path
+        if path.resolve() == self.script_path.resolve() and parse_script(self._read(path)).slots:
+            self.set_status(f"{path.name} is your host script; pick another name for the join script.",
+                            error=True)
+            return False
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8", newline="\n")
+        except OSError as e:
+            self.set_status(f"Couldn't write {path}: {e}", error=True)
+            return False
+        self.set_status(f"Saved {path}")
+        return True
+
+    def save_and_join(self) -> None:
+        if self.save_join():
+            self._launch(self.join_script_path,
+                         f"\nJoining {self.join.host}:{self.join.port} as {self.join.name.strip()}. "
+                         "The host has to start first, and needs the same map and game version.")
+
+    @staticmethod
+    def _read(path: Path) -> str:
+        try:
+            return path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return ""
 
     def _join_hint(self) -> str:
         others = self.setup.players[1:]

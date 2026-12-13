@@ -240,8 +240,8 @@ class BARContext(CommonContext):
                     from .match_ui import add_match_setup_tab
 
                     add_match_setup_tab(self, self.ctx)
-                except Exception as e:  # the client still works without the tab
-                    logger.warning(f"Match Setup tab unavailable: {e}")
+                except Exception:  # the client still works without the tab
+                    logger.exception("Match Setup tab failed to load")
                 return container
 
         self.ui = BARManager(self)

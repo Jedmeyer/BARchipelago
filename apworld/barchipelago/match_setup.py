@@ -4,6 +4,8 @@ Plain Python with no Kivy, so the UI (match_ui.py) stays thin and this part can 
 on its own. It covers:
   * MatchSetup / Slot: who plays, on which side, on which map
   * render_script / parse_script: to and from a start script (script.txt)
+  * JoinSetup / render_join_script / parse_join_script: the short script that joins someone
+    else's game (client_script.txt)
   * list_maps / list_games / list_ais: what's installed in BAR's data folder
 """
 
@@ -194,16 +196,58 @@ def render_script(setup: MatchSetup) -> str:
     return "\n".join(lines) + "\n"
 
 
-def client_script(setup: MatchSetup, player_name: str, host_address: str) -> str:
-    """The short script another player uses to join this setup's host."""
-    return (
-        "[GAME]\n{\n"
-        f"\tHostIP={host_address};\n"
-        f"\tHostPort={setup.port};\n"
-        "\tIsHost=0;\n"
-        f"\tMyPlayerName={player_name};\n"
-        "}\n"
-    )
+@dataclass
+class JoinSetup:
+    """Joining someone else's game: the host sends map, players and game, so the script only
+    says where the host is and who you are."""
+    host: str = ""
+    port: int = DEFAULT_PORT
+    name: str = ""
+    password: str = ""
+
+    def set_address(self, text: str) -> None:
+        """Take "host" or "host:port" (as people tend to paste it)."""
+        text = text.strip()
+        host, sep, port = text.rpartition(":")
+        if sep and port.isdigit() and host and not host.endswith(":"):  # not a bare IPv6 address
+            self.host, self.port = host.strip("[]"), int(port)
+        else:
+            self.host = text
+
+    def problems(self) -> list[str]:
+        found = []
+        if not self.host:
+            found.append("Type the host's address (their public IP, Tailscale IP or host name).")
+        elif any(c in BAD_NAME_CHARS or c.isspace() for c in self.host):
+            found.append("The host address can't contain spaces or any of [ ] { } ; =")
+        if not 1 <= self.port <= 65535:
+            found.append("The port must be a number from 1 to 65535.")
+        if not self.name.strip():
+            found.append("Type your player name: the one the host put in their script.")
+        elif any(c in BAD_NAME_CHARS for c in self.name):
+            found.append("Your name can't contain any of [ ] { } ; =")
+        if any(c in BAD_NAME_CHARS for c in self.password):
+            found.append("The password can't contain any of [ ] { } ; =")
+        return found
+
+
+def render_join_script(join: JoinSetup) -> str:
+    """The short script that joins a host (often saved as client_script.txt)."""
+    if problems := join.problems():
+        raise ValueError("; ".join(problems))
+    lines = [f"HostIP={join.host};", f"HostPort={join.port};", "IsHost=0;", f"MyPlayerName={join.name.strip()};"]
+    if join.password:
+        lines.append(f"MyPasswd={join.password};")
+    return "[GAME]\n{\n" + "".join(f"\t{line}\n" for line in lines) + "}\n"
+
+
+def parse_join_script(text: str) -> JoinSetup | None:
+    """A join script back into a JoinSetup; None if the text is a host script or not a script."""
+    game = parse_tdf(text).get("game", {})
+    if not game or "player0" in game or str(game.get("ishost", "0")).strip() != "0":
+        return None
+    return JoinSetup(host=game.get("hostip", "").strip(), port=_int(game.get("hostport", DEFAULT_PORT)),
+                     name=game.get("myplayername", "").strip(), password=game.get("mypasswd", ""))
 
 
 _TDF_TOKEN = re.compile(r"\[([^\]]*)\]|(\{)|(\})|([^=;{}\[\]\s][^=;{}\[\]]*?)\s*=\s*([^;]*);", re.S)
